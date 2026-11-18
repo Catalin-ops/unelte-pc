@@ -12,6 +12,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
       - name: Compilare
         shell: powershell
         run: ./build.ps1
@@ -31,6 +35,9 @@ jobs:
       - name: Test pornire (verifica XAML si initializare)
         shell: powershell
         run: ./tests/smoke.ps1
+      - name: Test Viteza Internet (retea locala + test complet de viteza)
+        shell: powershell
+        run: ./tests/testviteza.ps1
       - name: Test recuperare pe partitie NTFS reala
         shell: powershell
         run: ./tests/ntfs.ps1
@@ -86,5 +93,5 @@ jobs:
           Set-Location ..
           if ("${{ github.ref }}" -ne 'refs/heads/main') { exit 0 }
           cmd /c "gh release delete ultima-versiune --yes --cleanup-tag 2>nul"
-          gh release create ultima-versiune dist\RecuperareFisiere.exe dist\SanatatePC.exe dist\WiFiStabil.exe (Get-ChildItem dist\SanatatePC_Setup_*.exe).FullName (Get-ChildItem dist\SanatatePC_Portabil_*.zip).FullName --title "Ultima versiune ($sha)" --notes "Recuperare Fisiere, Sanatate PC si Wi-Fi Stabil - descarca fisierele .exe de mai jos." --latest
+          gh release create ultima-versiune dist\RecuperareFisiere.exe dist\SanatatePC.exe dist\WiFiStabil.exe dist\TestVitezaInternet.exe (Get-ChildItem dist\SanatatePC_Setup_*.exe).FullName (Get-ChildItem dist\SanatatePC_Portabil_*.zip).FullName --title "Ultima versiune ($sha)" --notes "Recuperare Fisiere, Sanatate PC, Wi-Fi Stabil si Test Viteza Internet - descarca fisierele .exe de mai jos." --latest
           if ($LASTEXITCODE -ne 0) { exit 1 }
