@@ -47,7 +47,7 @@
       <Setter Property="FontSize" Value="13.5"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Height" Value="40"/>
-      <Setter Property="Margin" Value="10,0,0,0"/>
+      <Setter Property="Margin" Value="10,4,0,4"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -171,8 +171,8 @@
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 
     <Grid Margin="28,22,28,18">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Border Width="48" Height="48" CornerRadius="14">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Width="48" Height="48" CornerRadius="14" VerticalAlignment="Top">
         <Border.Background>
           <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#059669" Offset="0"/><GradientStop Color="#06B6D4" Offset="1"/>
@@ -180,18 +180,18 @@
         </Border.Background>
         <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
-      <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+      <StackPanel Grid.Column="1" Margin="14,0,16,0" VerticalAlignment="Top" MaxWidth="270">
         <TextBlock Text="Sănătate PC" FontSize="22" FontWeight="Bold"/>
-        <TextBlock Text="Toate componentele calculatorului, modelul și starea lor — DigitalSecureIt" FontSize="12.5" Foreground="#8A96B0"/>
+        <TextBlock Text="Toate componentele calculatorului, modelul și starea lor — Dsecure" FontSize="12.5" Foreground="#8A96B0" TextWrapping="Wrap"/>
       </StackPanel>
-      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-        <Border x:Name="LicBadge" CornerRadius="10" Padding="12,7" Background="#1E293B" VerticalAlignment="Center" Cursor="Hand">
+      <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,-4,0,-4">
+        <Border x:Name="LicBadge" CornerRadius="10" Padding="12,7" Background="#1E293B" VerticalAlignment="Center" Cursor="Hand" Margin="0,4,0,4">
           <StackPanel>
             <TextBlock x:Name="LicTitle" Text="Versiunea Free" FontSize="12.5" FontWeight="Bold" Foreground="#94A3B8"/>
             <TextBlock x:Name="LicSub" Text="Activează Pro pentru toate detaliile" FontSize="11" Foreground="#8A96B0"/>
           </StackPanel>
         </Border>
-        <Button x:Name="ProBtn" Style="{StaticResource Primary}" Margin="10,0,0,0">
+        <Button x:Name="ProBtn" Style="{StaticResource Primary}" Margin="10,4,0,4">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="&#xE735;" FontFamily="Segoe MDL2 Assets" Margin="0,2,8,0"/>
             <TextBlock Text="Activează Pro"/>
@@ -239,7 +239,7 @@
         <Button x:Name="SettingsBtn" Style="{StaticResource Ghost}" ToolTip="Datele firmei și logo-ul pentru raport">
           <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15"/>
         </Button>
-      </StackPanel>
+      </WrapPanel>
     </Grid>
 
     <Grid Grid.Row="1" Margin="28,0,28,24">
