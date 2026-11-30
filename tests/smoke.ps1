@@ -60,10 +60,70 @@ New-Item -ItemType Directory -Force shots | Out-Null
 $M = $asm.GetType('InfoPcDisk.Monitorizare')
 $cfg = [Activator]::CreateInstance($asm.GetType('InfoPcDisk.MonitorConfig'))
 $cfg.Server = 'https://test.invalid'; $cfg.Key = 'TEST'; $cfg.Label = 'PC test'
-$pl = $M.GetMethod('Payload', [Reflection.BindingFlags]'NonPublic,Static').Invoke($null, [object[]]@($ls, $dl, $rl, $cfg))
+$pl = $M.GetMethod('Payload').Invoke($null, [object[]]@($ls, $dl, $rl, $cfg))
 Write-Host "Monitorizare: $($pl.Length) caractere"
 if ($pl -notmatch '"machine_id":"' -or $pl -notmatch '"day":\{"bsod":' -or $pl -notmatch '"parts":\[\{') { throw 'Datele de monitorizare sunt incomplete' }
 [IO.File]::WriteAllText((Join-Path (Resolve-Path shots) 'monitorizare_test.json'), $pl, (New-Object Text.UTF8Encoding($false)))
+
+# cont Dsecure: aplicatia vorbeste cu serverul real (Python) pornit local
+$J = $asm.GetType('InfoPcDisk.MiniJson')
+$pj = $J.GetMethod('Parse').Invoke($null, @('{"a":"școală","n":[1,2.5,-3],"t":true,"x":null,"o":{"k":"v\"q"}}'))
+if ($pj['a'] -ne 'școală' -or $pj['n'].Count -ne 3 -or $pj['o']['k'] -ne 'v"q' -or $pj['t'] -ne $true) { throw 'Cititorul JSON greseste' }
+$py = (Get-Command python -ErrorAction SilentlyContinue)
+if ($py) {
+    $env:PYTHONUTF8 = '1'
+    $srvLog = Join-Path $env:TEMP 'spc_server_ci.log'
+    $proc = Start-Process python -ArgumentList 'server\tests\serve_ci.py' -PassThru -WindowStyle Hidden -RedirectStandardOutput $srvLog -RedirectStandardError "$srvLog.err"
+    try {
+        $up = $false
+        for ($i = 0; $i -lt 60 -and -not $up; $i++) { Start-Sleep -Milliseconds 500; try { $up = (Invoke-WebRequest 'http://127.0.0.1:18766/sanatate' -UseBasicParsing -TimeoutSec 2).Content -eq 'ok' } catch { } }
+        if (-not $up) { Get-Content "$srvLog.err" -ErrorAction SilentlyContinue; throw 'Serverul de test nu a pornit' }
+        $K = $asm.GetType('InfoPcDisk.Cont')
+        $a = [object[]]@('http://127.0.0.1:18766', 'tehnician@test.ro', 'gresita-123456', $null)
+        $err = $K.GetMethod('Login').Invoke($null, $a)
+        Write-Host "Cont, parola gresita: $err"
+        if (-not $err) { throw 'Login-ul a mers cu parola gresita' }
+        $a = [object[]]@('http://127.0.0.1:18766', 'tehnician@test.ro', 'parola-test-123', $null)
+        $err = $K.GetMethod('Login').Invoke($null, $a)
+        $acct = $a[3]
+        Write-Host "Cont: err=$err nume=$($acct.Name) Pro=$($acct.IsPro) institutii=$($acct.Orgs.Count)"
+        if ($err -or -not $acct.IsPro -or $acct.Orgs.Count -ne 1 -or $acct.Orgs[0].Name -ne 'Școala de test') { throw 'Login-ul cu contul a esuat' }
+        $lic = $acct.AsLicense()
+        if (-not $lic.IsPro -or $lic.Raw -ne 'cont') { throw 'Licenta din cont nu e Pro' }
+        $re = $K.GetMethod('Load').Invoke($null, @())
+        if ($re.Token -ne $acct.Token -or $re.Email -ne 'tehnician@test.ro' -or $re.Orgs.Count -ne 1) { throw 'Contul nu s-a salvat criptat corect' }
+        $oid = $acct.Orgs[0].Id
+        $body = $K.GetMethod('AuditBody').Invoke($null, [object[]]@($oid, 'PC test CI', '', $pl))
+        $a = [object[]]@($acct, $body, $null)
+        $err = $K.GetMethod('UploadAudit').Invoke($null, $a)
+        Write-Host "Audit trimis: err=$err url=$($a[2])"
+        if ($err -or $a[2] -notmatch '/audit/1$') { throw 'Auditul nu a ajuns in cont' }
+        # fara internet: auditul ramane in coada si pleaca la urmatoarea conectare
+        $srvOk = $acct.Server; $acct.Server = 'http://127.0.0.1:9'
+        $q0 = $K.GetProperty('QueueCount').GetValue($null)
+        $a = [object[]]@($acct, $body, $null)
+        $err = $K.GetMethod('UploadAudit').Invoke($null, $a)
+        $q1 = $K.GetProperty('QueueCount').GetValue($null)
+        Write-Host "Fara server: $err, coada $q0 -> $q1"
+        if ($err -ne 'coada' -or $q1 -ne $q0 + 1) { throw 'Auditul nu a fost pus in coada' }
+        $acct.Server = $srvOk
+        $sent = $K.GetMethod('FlushQueue').Invoke($null, @($acct))
+        Write-Host "Trimise din coada: $sent"
+        if ($sent -lt 1 -or $K.GetProperty('QueueCount').GetValue($null) -ne 0) { throw 'Coada nu s-a golit' }
+        $a = [object[]]@($acct, $oid, $null, $null)
+        $err = $K.GetMethod('MonitorKey').Invoke($null, $a)
+        Write-Host "Cod monitorizare: err=$err server=$($a[2]) cheie=$($a[3])"
+        if ($err -or $a[3] -ne 'CHEIECI') { throw 'Codul institutiei nu a venit din cont' }
+        $err = $K.GetMethod('Refresh').Invoke($null, @($acct))
+        if ($err) { throw "Reverificarea contului a esuat: $err" }
+        $K.GetMethod('Logout').Invoke($null, @($acct)) | Out-Null
+        $re = $K.GetMethod('Load').Invoke($null, @())
+        if ($re.LoggedIn) { throw 'Deconectarea nu a sters contul' }
+        $err = $K.GetMethod('Refresh').Invoke($null, @($acct))
+        if (-not $err) { throw 'Tokenul a ramas valid dupa deconectare' }
+        Write-Host 'Cont Dsecure: OK'
+    } finally { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+} else { Write-Warning 'Python lipseste: sar testul contului' }
 
 # licenta: cheie valida, expirata, modificata
 $L = $asm.GetType('InfoPcDisk.Licensing')

@@ -185,7 +185,7 @@ namespace InfoPcDisk
             catch (Exception ex) { return ex.Message; }
         }
 
-        static string Payload(List<Section> secs, List<DiskReport> disks, List<Rec> recs, MonitorConfig c)
+        public static string Payload(List<Section> secs, List<DiskReport> disks, List<Rec> recs, MonitorConfig c)
         {
             int score, level; string verdict;
             Raport3D.Summary(secs, out score, out level, out verdict);
@@ -287,7 +287,7 @@ namespace InfoPcDisk
             if (inst)
             {
                 License l = Licensing.Load();
-                if (l == null || !l.IsPro) { Log("instalare refuzată: monitorizarea cere licența Pro"); return 3; }
+                if ((l == null || !l.IsPro) && !Cont.Load().IsPro) { Log("instalare refuzată: monitorizarea cere licența Pro (fișier sau cont Dsecure)"); return 3; }
                 string err = Install(server, key, label);
                 if (err != null) { Log("instalare eșuată: " + err); return 1; }
                 return RunAgent();

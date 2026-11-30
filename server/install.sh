@@ -52,12 +52,13 @@ chmod 644 "$APP_DIR/monitor.py"
 # comanda de administrare
 cat > /usr/local/bin/sanatate-monitor <<'EOF'
 #!/usr/bin/env bash
-# sanatate-monitor parola | smtp | raport | test-email | status | jurnal | actualizare
+# sanatate-monitor parola [email] | cont-nou EMAIL "NUME" [admin] | smtp | raport | test-email | status | jurnal | actualizare
 set -e
 CONF=/etc/sanatate-monitor/config.ini
 run() { sudo -u sanatate SPC_CONFIG=$CONF python3 /opt/sanatate-monitor/monitor.py "$@"; }
 case "${1:-}" in
-  parola) run parola ;;
+  parola) shift; run parola "$@" ;;
+  cont-nou) shift; run cont-nou "$@" ;;
   raport) run raport ;;
   test-email) run test-email ;;
   smtp)
@@ -77,7 +78,7 @@ PY
   status) systemctl --no-pager status sanatate-monitor caddy | head -30; systemctl list-timers --no-pager | grep sanatate || true ;;
   jurnal) journalctl -u sanatate-monitor -u sanatate-raport -n 60 --no-pager ;;
   actualizare) curl -fsSL https://raw.githubusercontent.com/Catalin-ops/unelte-pc/main/server/install.sh | bash ;;
-  *) echo "Folosire: sanatate-monitor parola | smtp | raport | test-email | status | jurnal | actualizare" ;;
+  *) echo "Folosire: sanatate-monitor parola [email] | cont-nou EMAIL \"NUME\" [admin] | smtp | raport | test-email | status | jurnal | actualizare" ;;
 esac
 EOF
 chmod 755 /usr/local/bin/sanatate-monitor

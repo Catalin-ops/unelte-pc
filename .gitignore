@@ -2,3 +2,4 @@ installer/Romanian.isl
 
 # descarcat la build (three.js)
 assets/three.min.js
+__pycache__/

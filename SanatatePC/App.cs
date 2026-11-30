@@ -22,9 +22,9 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyCompany("DigitalSecureIt")]
 [assembly: AssemblyProduct("Sănătate PC")]
 [assembly: AssemblyCopyright("© 2026 DigitalSecureIt")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyInformationalVersion("1.6.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyInformationalVersion("1.7.0")]
+[assembly: AssemblyFileVersion("1.7.0.0")]
 
 namespace InfoPcDisk
 {
@@ -117,8 +117,10 @@ namespace InfoPcDisk
             try { win.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location).Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); } catch (Exception) { }
             live = new LiveMonitor(F<UniformGrid>("LiveGrid"));
 
-            lic = Licensing.Load();
-            Licensing.CopyToExeDirIfMissing(lic);
+            fileLic = Licensing.Load();
+            Licensing.CopyToExeDirIfMissing(fileLic);
+            Cont.Current = Cont.Load();
+            ApplyAccountLicense();
             settings = Settings.Load(lic);
             UpdateLicenseUi();
             if (Licensing.ImportedFrom != null && Arg("captura") == null)
@@ -166,6 +168,7 @@ namespace InfoPcDisk
             settingsBtn.Click += delegate { ShowSettings(); };
             F<Button>("ProjectsBtn").Click += delegate { ShowProjects(); };
             F<Button>("MonitorBtn").Click += delegate { ShowMonitoring(); };
+            F<Button>("AccountBtn").Click += delegate { ShowAccount(); };
             F<Button>("AuditBtn").Click += delegate { ShowAudit(); };
             actionBtn.Click += delegate { RunAction(); };
             bool started = false;
@@ -174,6 +177,7 @@ namespace InfoPcDisk
                 if (started) return;
                 started = true;
                 Load();
+                StartAccountSync();
                 if (lic != null && lic.Valid && lic.Expired)
                     MessageBox.Show(win, "Licența Pro pentru " + lic.Name + " a expirat pe " + lic.ExpiresText + ".\n\nAplicația merge acum în versiunea Free. Pentru reînnoire, apasă „Activează Pro” → „Cere ofertă”.",
                         "Sănătate PC", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -255,6 +259,7 @@ namespace InfoPcDisk
         void UpdateLicenseUi()
         {
             TextBlock t = F<TextBlock>("LicTitle"), sub = F<TextBlock>("LicSub");
+            F<TextBlock>("AccountBtnText").Text = Cont.Current.LoggedIn ? "Cont ✓" : "Cont";
             Border badge = F<Border>("LicBadge");
             if (Pro)
             {
@@ -262,7 +267,8 @@ namespace InfoPcDisk
                 bool soon = days <= 30;
                 t.Text = "PRO · " + lic.Name;
                 t.Foreground = B("#4ADE80");
-                sub.Text = lic.Lifetime ? "licență fără expirare" : soon ? "expiră în " + Math.Max(0, days) + " zile (" + lic.ExpiresText + ")" : "valabilă până la " + lic.ExpiresText;
+                sub.Text = lic.Lifetime ? (lic.Raw == "cont" ? "licență din contul Dsecure" : "licență fără expirare") : soon ? "expiră în " + Math.Max(0, days) + " zile (" + lic.ExpiresText + ")" : "valabilă până la " + lic.ExpiresText;
+                if (lic.Raw == "cont" && !lic.Lifetime && !soon) sub.Text = "cont Dsecure · până la " + lic.ExpiresText;
                 sub.Foreground = B(soon ? "#FBBF24" : "#86EFAC");
                 badge.Background = B("#0B2A1F");
                 proBtn.Visibility = soon && !lic.Lifetime ? Visibility.Visible : Visibility.Collapsed;
@@ -314,9 +320,10 @@ namespace InfoPcDisk
             {
                 ((FrameworkElement)d.FindName("CurBox")).Visibility = Visibility.Visible;
                 ((TextBlock)d.FindName("CurTitle")).Text = (lic.IsPro ? "Pro activ — " : "Licență expirată — ") + lic.Name;
-                ((TextBlock)d.FindName("CurSub")).Text = (lic.Email.Length > 0 ? lic.Email + " · " : "") + (lic.IsPro ? "valabilă până la " + lic.ExpiresText : "a expirat pe " + lic.ExpiresText) + "\nFișier: " + lic.SourcePath;
+                ((TextBlock)d.FindName("CurSub")).Text = (lic.Email.Length > 0 ? lic.Email + " · " : "") + (lic.IsPro ? "valabilă până la " + lic.ExpiresText : "a expirat pe " + lic.ExpiresText) +
+                    (lic.Raw == "cont" ? "\nLicență din contul Dsecure (se gestionează din butonul Cont)" : "\nFișier: " + lic.SourcePath);
                 if (!lic.IsPro) { ((Border)d.FindName("CurBox")).Background = B("#2A0E0E"); ((TextBlock)d.FindName("CurTitle")).Foreground = B("#F87171"); }
-                remove.Visibility = Visibility.Visible;
+                remove.Visibility = lic.Raw == "cont" ? Visibility.Collapsed : Visibility.Visible;
             }
             Action<string> fail = delegate(string m) { err.Text = m; err.Visibility = Visibility.Visible; };
             ((Button)d.FindName("FileBtn")).Click += delegate
@@ -345,6 +352,7 @@ namespace InfoPcDisk
                     else fail("Nu pot salva licența: " + ex.Message);
                     return;
                 }
+                fileLic = l;
                 lic = l;
                 settings = Settings.Load(lic);
                 d.DialogResult = true;
@@ -353,7 +361,8 @@ namespace InfoPcDisk
             {
                 if (MessageBox.Show(d, "Elimin licența de pe acest calculator / stick?", "Sănătate PC", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                 Licensing.Remove();
-                lic = null;
+                fileLic = null;
+                ApplyAccountLicense();
                 d.DialogResult = true;
             };
             ((Button)d.FindName("CancelBtn")).Click += delegate { d.DialogResult = false; };
@@ -519,6 +528,7 @@ namespace InfoPcDisk
                     nav.SelectedItem = sel;
                     ShowSection(sel);
                     CaptureAndExit();
+                    if (reloadPending) { reloadPending = false; Load(); }
                 }));
             });
             t.IsBackground = true;
