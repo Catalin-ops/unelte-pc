@@ -328,7 +328,7 @@ namespace InfoPcDisk
                     case '\r': sb.Append("\\r"); break;
                     case '\t': sb.Append("\\t"); break;
                     default:
-                        if (ch < 0x20 || ch == ' ' || ch == ' ' || ch == '<' || ch == '>') sb.Append("\\u").Append(((int)ch).ToString("x4"));
+                        if (ch < 0x20 || ch == (char)0x2028 || ch == (char)0x2029 || ch == '<' || ch == '>') sb.Append("\\u").Append(((int)ch).ToString("x4"));
                         else sb.Append(ch);
                         break;
                 }
