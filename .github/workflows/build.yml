@@ -25,6 +25,9 @@ jobs:
           Copy-Item portabil\CITESTE-MA.txt $p
           Compress-Archive -Path "dist\portabil\Sanatate PC" -DestinationPath "dist\SanatatePC_Portabil_$v.zip" -Force
           Get-ChildItem dist\*.zip
+      - name: Test server (conturi, audituri, alerte, rapoarte)
+        shell: powershell
+        run: python server/tests/test_server.py
       - name: Test pornire (verifica XAML si initializare)
         shell: powershell
         run: ./tests/smoke.ps1

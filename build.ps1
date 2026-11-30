@@ -7,7 +7,7 @@ $wpf = Join-Path $fw 'WPF'
 $refs = @(
     "$wpf\PresentationFramework.dll", "$wpf\PresentationCore.dll", "$wpf\WindowsBase.dll", "$wpf\ReachFramework.dll",
     "$fw\System.Xaml.dll", "$fw\System.Management.dll", "$fw\System.Windows.Forms.dll",
-    "$fw\System.Drawing.dll", "$fw\System.Core.dll", "$fw\System.dll", "$fw\System.Xml.dll"
+    "$fw\System.Drawing.dll", "$fw\System.Core.dll", "$fw\System.dll", "$fw\System.Xml.dll", "$fw\System.Security.dll"
 ) | ForEach-Object { "/r:$_" }
 New-Item -ItemType Directory -Force dist | Out-Null
 

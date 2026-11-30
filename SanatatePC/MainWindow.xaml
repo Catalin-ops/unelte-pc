@@ -197,6 +197,12 @@
             <TextBlock Text="Activează Pro"/>
           </StackPanel>
         </Button>
+        <Button x:Name="AccountBtn" Style="{StaticResource Ghost}" ToolTip="Contul Dsecure: licența Pro pe cont și calculatoarele verificate salvate pe instituții">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" Margin="0,2,8,0"/>
+            <TextBlock x:Name="AccountBtnText" Text="Cont"/>
+          </StackPanel>
+        </Button>
         <Button x:Name="AuditBtn" Style="{StaticResource Ghost}" ToolTip="Audit complet: teste reale (procesor, RAM, discuri, erori) pe durata aleasă (Pro)">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="&#xE916;" FontFamily="Segoe MDL2 Assets" Margin="0,2,8,0"/>
