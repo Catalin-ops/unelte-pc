@@ -71,6 +71,7 @@ $pj = $J.GetMethod('Parse').Invoke($null, @('{"a":"școală","n":[1,2.5,-3],"t":
 if ($pj['a'] -ne 'școală' -or $pj['n'].Count -ne 3 -or $pj['o']['k'] -ne 'v"q' -or $pj['t'] -ne $true) { throw 'Cititorul JSON greseste' }
 $py = (Get-Command python -ErrorAction SilentlyContinue)
 if ($py) {
+    $env:PYTHONUTF8 = '1'
     $srvLog = Join-Path $env:TEMP 'spc_server_ci.log'
     $proc = Start-Process python -ArgumentList 'server\tests\serve_ci.py' -PassThru -WindowStyle Hidden -RedirectStandardOutput $srvLog -RedirectStandardError "$srvLog.err"
     try {
