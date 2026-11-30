@@ -57,7 +57,7 @@ set -e
 CONF=/etc/sanatate-monitor/config.ini
 run() { sudo -u sanatate SPC_CONFIG=$CONF python3 /opt/sanatate-monitor/monitor.py "$@"; }
 case "${1:-}" in
-  parola) run parola ;;
+  parola) run parola && systemctl restart sanatate-monitor ;;
   raport) run raport ;;
   test-email) run test-email ;;
   smtp)

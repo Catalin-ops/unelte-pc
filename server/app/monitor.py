@@ -108,6 +108,7 @@ def login_failed(ip):
 
 # ------------------------------------------------------------------ e-mail
 def send_email(to, subject, html_body, text_body):
+    load_config()  # datele SMTP pot fi schimbate din consola (sanatate-monitor smtp)
     host = C("smtp", "server")
     if not host or not to: return "SMTP neconfigurat"
     msg = EmailMessage()
@@ -489,6 +490,7 @@ class H(BaseHTTPRequestHandler):
             if p == "/login":
                 if login_blocked(self.ip()): return self.send(429, view_login("Prea multe încercări. Așteaptă 15 minute."))
                 f = self.form()
+                load_config()  # parola poate fi schimbata din consola (sanatate-monitor parola) fara repornire
                 if check_password(f.get("parola", ""), C("server", "parola_admin")):
                     _login_fails.pop(self.ip(), None)
                     return self.redirect("/", "spc=%s; Max-Age=43200; Path=/; HttpOnly; Secure; SameSite=Lax" % make_session())
