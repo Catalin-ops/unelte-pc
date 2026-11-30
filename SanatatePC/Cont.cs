@@ -23,7 +23,7 @@ namespace InfoPcDisk
     public class Account
     {
         public const int GraceDays = 7;   // fara internet, licenta din cont tine inca 7 zile de la ultima verificare
-        public string Server = "", Email = "", Name = "", Role = "", Token = "", LicUntil = "", LicText = "";
+        public string Server = "", Email = "", Name = "", Role = "", Token = "", LicUntil = "", LicText = "", Firm = "";
         public bool LicOk;
         public DateTime CheckedAt = DateTime.MinValue;
         public List<AccountOrg> Orgs = new List<AccountOrg>();
@@ -99,6 +99,7 @@ namespace InfoPcDisk
                         case "Email": a.Email = v; break;
                         case "Nume": a.Name = v; break;
                         case "Rol": a.Role = v; break;
+                        case "Firma": a.Firm = v; break;
                         case "Token": a.Token = v; break;
                         case "LicentaPana": a.LicUntil = v; break;
                         case "LicentaText": a.LicText = v; break;
@@ -122,7 +123,7 @@ namespace InfoPcDisk
         {
             StringBuilder sb = new StringBuilder();
             Action<string, string> kv = delegate(string k, string v) { sb.Append(k).Append('=').Append((v ?? "").Replace("\r", " ").Replace("\n", " ")).Append('\n'); };
-            kv("Server", a.Server); kv("Email", a.Email); kv("Nume", a.Name); kv("Rol", a.Role); kv("Token", a.Token);
+            kv("Server", a.Server); kv("Email", a.Email); kv("Nume", a.Name); kv("Rol", a.Role); kv("Firma", a.Firm); kv("Token", a.Token);
             kv("LicentaPana", a.LicUntil); kv("LicentaText", a.LicText); kv("LicentaOk", a.LicOk ? "1" : "0");
             kv("Verificat", a.CheckedAt.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture));
             foreach (AccountOrg o in a.Orgs) kv("Institutie", o.Id.ToString(CultureInfo.InvariantCulture) + "|" + (o.Monitor ? "1" : "0") + "|" + o.Name.Replace("|", "/"));
@@ -178,6 +179,7 @@ namespace InfoPcDisk
         {
             Dictionary<string, object> u = MiniJson.Obj(d, "user"), l = MiniJson.Obj(d, "license");
             a.Name = MiniJson.Str(u, "name"); a.Email = MiniJson.Str(u, "email"); a.Role = MiniJson.Str(u, "role");
+            a.Firm = MiniJson.Str(MiniJson.Obj(d, "firm"), "name");
             a.LicOk = MiniJson.Bool(l, "ok"); a.LicUntil = MiniJson.Str(l, "until"); a.LicText = MiniJson.Str(l, "text");
             a.Orgs.Clear();
             List<object> orgs = d.ContainsKey("orgs") ? d["orgs"] as List<object> : null;
@@ -249,6 +251,28 @@ namespace InfoPcDisk
                 else { try { File.Move(f, f + ".refuzat"); } catch (Exception) { } }        // date respinse definitiv
             }
             return sent;
+        }
+
+        // institutie noua, cu licenta pe N luni (tehnicianul si administratorul pot adauga); null = reusit
+        public static string CreateOrg(Account a, string name, int months, out int newId, out string note)
+        {
+            newId = 0; note = "";
+            string resp, err;
+            string body = "{\"nume\":" + Js(name) + ",\"luni\":" + months.ToString(CultureInfo.InvariantCulture) + "}";
+            int code = Http("POST", a.Server + "/api/v2/institutie", a.Token, body, out resp, out err);
+            if (code != 200) { if (code == 401) Logout(a); return ErrorText(code, resp, err); }
+            Dictionary<string, object> d = MiniJson.Parse(resp) as Dictionary<string, object>;
+            if (d == null) return "Răspuns invalid de la server.";
+            newId = (int)MiniJson.Num(d, "id");
+            note = MiniJson.Str(d, "mesaj");
+            Fill(a, d);
+            Save(a);
+            return null;
+        }
+
+        public static string RegisterUrl(string server)
+        {
+            return Monitorizare.NormalizeServer(string.IsNullOrEmpty(server) ? DefaultServer : server) + "/inregistrare";
         }
 
         // codul de monitorizare al unei institutii; null = reusit

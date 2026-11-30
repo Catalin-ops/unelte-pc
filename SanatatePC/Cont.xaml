@@ -64,6 +64,7 @@
         <TextBlock Text="Parola" Style="{StaticResource Lbl}"/>
         <PasswordBox x:Name="PassBox"/>
         <TextBlock x:Name="LoginMsg" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" Foreground="#F87171"/>
+        <TextBlock FontSize="12.5" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="#8A96B0">Firmă nouă? <Hyperlink x:Name="RegisterLink" Foreground="#93C5FD">Înregistrează-te cu codul de acces primit după plată</Hyperlink></TextBlock>
         <WrapPanel Margin="0,18,0,0">
           <Button x:Name="LoginBtn" Content="Conectează-te" Background="#2563EB" Margin="0,0,10,10" IsDefault="True"/>
           <Button x:Name="CancelBtn" Content="Închide" Margin="0,0,10,10"/>
@@ -79,10 +80,28 @@
           </StackPanel>
         </Border>
 
-        <TextBlock Text="Salvează acest calculator în cont" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,0"/>
-        <TextBlock Text="Se trimit componentele, starea, erorile și recomandările. Dacă alegi o instituție, calculatorul intră în raportul ei final, cu numele tău ca tehnician." FontSize="12" Foreground="#8A96B0" TextWrapping="Wrap" Margin="0,2,0,0"/>
-        <TextBlock Text="Instituția" Style="{StaticResource Lbl}"/>
-        <ListBox x:Name="OrgList" Height="150" Background="#0B1120" Foreground="#E6EAF2" BorderBrush="#2C3A57" FontSize="13.5"/>
+        <TextBlock Text="1. Alege instituția" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,0"/>
+        <TextBlock Text="Calculatorul verificat intră în raportul final al instituției, cu numele tău ca tehnician. Pentru un client individual alege „Fără instituție”." FontSize="12" Foreground="#8A96B0" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        <ListBox x:Name="OrgList" Height="170" Background="#0B1120" Foreground="#E6EAF2" BorderBrush="#2C3A57" FontSize="14" Margin="0,8,0,0"/>
+        <Button x:Name="NewOrgBtn" Content="+ Instituție nouă" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+        <Border x:Name="NewOrgPanel" Background="#111827" BorderBrush="#2C3A57" BorderThickness="1" CornerRadius="10" Padding="14,4,14,12" Margin="0,8,0,0" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Text="Numele instituției" Style="{StaticResource Lbl}"/>
+            <TextBox x:Name="NewOrgName"/>
+            <TextBlock Text="Licență de monitorizare" Style="{StaticResource Lbl}"/>
+            <WrapPanel x:Name="MonthsPanel">
+              <RadioButton Content="1 lună" Tag="1" GroupName="Luni" Foreground="#E6EAF2" Margin="0,4,16,4"/>
+              <RadioButton Content="3 luni" Tag="3" GroupName="Luni" Foreground="#E6EAF2" Margin="0,4,16,4"/>
+              <RadioButton Content="6 luni" Tag="6" GroupName="Luni" Foreground="#E6EAF2" Margin="0,4,16,4"/>
+              <RadioButton Content="12 luni" Tag="12" GroupName="Luni" Foreground="#E6EAF2" Margin="0,4,16,4" IsChecked="True"/>
+            </WrapPanel>
+            <WrapPanel Margin="0,10,0,0">
+              <Button x:Name="AddOrgBtn" Content="Adaugă instituția" Background="#2563EB" Margin="0,0,10,0"/>
+              <Button x:Name="CancelOrgBtn" Content="Renunță"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <TextBlock Text="2. Salvează calculatorul" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,0"/>
         <TextBlock Text="Numele calculatorului în raport (ex. Secretariat 1)" Style="{StaticResource Lbl}"/>
         <TextBox x:Name="LabelBox"/>
         <StackPanel x:Name="ClientPanel">
@@ -91,7 +110,7 @@
         </StackPanel>
         <TextBlock x:Name="Msg" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed"/>
         <WrapPanel Margin="0,16,0,0">
-          <Button x:Name="SaveBtn" Content="Salvează în cont" Background="#2563EB" Margin="0,0,10,10"/>
+          <Button x:Name="SaveBtn" Content="Salvează acest PC în cont" Background="#2563EB" Margin="0,0,10,10" Height="46" FontSize="15"/>
           <Button x:Name="MonitorBtn" Content="Monitorizează zilnic la instituție" Margin="0,0,10,10" ToolTip="Instalează monitorizarea pe acest calculator, la instituția aleasă (cere administrator)"/>
         </WrapPanel>
         <Border Background="#1B2436" Height="1" Margin="0,8,0,12"/>

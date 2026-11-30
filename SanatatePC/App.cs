@@ -22,9 +22,9 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyCompany("DigitalSecureIt")]
 [assembly: AssemblyProduct("Sănătate PC")]
 [assembly: AssemblyCopyright("© 2026 DigitalSecureIt")]
-[assembly: AssemblyVersion("1.7.0.0")]
-[assembly: AssemblyInformationalVersion("1.7.0")]
-[assembly: AssemblyFileVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyInformationalVersion("1.8.0")]
+[assembly: AssemblyFileVersion("1.8.0.0")]
 
 namespace InfoPcDisk
 {
@@ -169,6 +169,7 @@ namespace InfoPcDisk
             F<Button>("ProjectsBtn").Click += delegate { ShowProjects(); };
             F<Button>("MonitorBtn").Click += delegate { ShowMonitoring(); };
             F<Button>("AccountBtn").Click += delegate { ShowAccount(); };
+            F<Button>("SaveCloudBtn").Click += delegate { ShowAccount(); };
             F<Button>("AuditBtn").Click += delegate { ShowAudit(); };
             actionBtn.Click += delegate { RunAction(); };
             bool started = false;
@@ -260,6 +261,7 @@ namespace InfoPcDisk
         {
             TextBlock t = F<TextBlock>("LicTitle"), sub = F<TextBlock>("LicSub");
             F<TextBlock>("AccountBtnText").Text = Cont.Current.LoggedIn ? "Cont ✓" : "Cont";
+            F<Button>("SaveCloudBtn").Visibility = Cont.Current.LoggedIn ? Visibility.Visible : Visibility.Collapsed;
             Border badge = F<Border>("LicBadge");
             if (Pro)
             {

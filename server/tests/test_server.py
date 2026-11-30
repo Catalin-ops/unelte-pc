@@ -1,27 +1,33 @@
-# Test complet al serverului: python3 server/tests/test_server.py
-import json, os, re, sqlite3, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
+# Test complet al serverului (v3: firme, coduri, roluri): python3 server/tests/test_server.py
+# Porneste de la o baza de date creata cu versiunea 2 (cea instalata inainte), ca sa verifice si migrarea.
+import datetime as dt, json, os, re, sqlite3, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP = os.path.join(HERE, "..", "app")
 tmp = tempfile.mkdtemp()
 conf = os.path.join(tmp, "config.ini")
-sys.path.insert(0, APP)
-os.environ["SPC_CONFIG"] = conf
-# config ca pe serverul instalat cu versiunea 1 (parola_admin in config, baza de date veche)
-import hashlib, base64, secrets
-def hp(pw):
-    salt = secrets.token_bytes(16); h = hashlib.scrypt(pw.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
-    return "scrypt$" + base64.b64encode(salt).decode() + "$" + base64.b64encode(h).decode()
-open(conf, "w").write("[server]\ndate=%s\nport=18765\nsecret=abc\nadresa=https://monitor.test\nparola_admin=%s\n[smtp]\n[raport]\ncatre=admin@test.ro\nora=00:00\n" % (tmp, hp("parola-veche-123")))
-db = sqlite3.connect(os.path.join(tmp, "monitor.db"))
-db.executescript("""CREATE TABLE orgs(id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT UNIQUE NOT NULL, contact TEXT DEFAULT '', max_pcs INTEGER DEFAULT 10, expires TEXT DEFAULT '', active INTEGER DEFAULT 1, report_contact INTEGER DEFAULT 0, notes TEXT DEFAULT '', created INTEGER);
-CREATE TABLE alerts(id INTEGER PRIMARY KEY, machine_id INTEGER NOT NULL, reason TEXT, text TEXT, created INTEGER, emailed INTEGER DEFAULT 0);
-INSERT INTO orgs(name, key, created) VALUES('Primăria Rediu', 'CHEIEVECHE', 1);""")
-db.commit(); db.close()
+open(conf, "w", encoding="utf-8").write("[server]\ndate=%s\nport=18765\nsecret=abc\nadresa=https://monitor.test\nparola_admin=\n[smtp]\n[raport]\ncatre=copie@dsecure.test\nora=00:00\n" % tmp.replace("\\", "/"))
+env = dict(os.environ, SPC_CONFIG=conf, PYTHONUTF8="1")
 
+# 1. baza de date de la versiunea 2: proprietarul (admin), un tehnician, o institutie, un audit
+v2 = """
+import sys, json; sys.path.insert(0, %r)
+import monitor_v2 as m
+m.init_db()
+with m.db() as c:
+    m.create_user(c, "catalin@dsecure.test", "Catalin", "parola-catalin-1", "admin")
+    t = m.create_user(c, "vechi@dsecure.test", "Tehnician vechi", "parola-vechi-12", "tehnician")
+    c.execute("INSERT INTO orgs(name, key, created) VALUES('Primăria Rediu', 'CHEIEVECHE', 1)")
+    c.execute("INSERT INTO org_users(org_id, user_id) VALUES(1, ?)", (t,))
+    u = c.execute("SELECT * FROM users WHERE id=?", (t,)).fetchone()
+    m.store_audit(c, u, {"payload": {"machine_id": "UUID-V2", "machine": "PRIM-1", "score": 80, "level": 0, "parts": []}, "org_id": 1})
+""" % HERE
+subprocess.run([sys.executable, "-c", v2], env=env, check=True)
+
+os.environ["SPC_CONFIG"] = conf
+sys.path.insert(0, os.path.join(HERE, "..", "app"))
 import monitor
 sent = []
-monitor.send_email = lambda to, subj, h, t: sent.append((to, subj, h)) or None
-monitor.init_db()
+monitor.send_email = lambda to, subj, h, t: sent.append((to if isinstance(to, str) else ", ".join(to), subj, h)) or None
+monitor.init_db(); monitor.init_db()   # de doua ori: migrarea nu trebuie sa strice nimic
 srv = monitor.ThreadingHTTPServer(("127.0.0.1", 18765), monitor.H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = "http://127.0.0.1:18765"
@@ -42,92 +48,112 @@ def req(path, data=None, cookie="", js=None, token=None, headers=None):
     txt = resp.read().decode("utf-8", "replace")
     ck = re.search(r"spc=([^;]*)", resp.headers.get("Set-Cookie") or "")
     return resp.status if hasattr(resp, "status") else resp.code, txt, (ck.group(1) if ck else None), resp.headers
-import urllib.parse
 ok = 0
 def check(cond, what):
     global ok
     if not cond: print("ESUAT:", what); sys.exit(1)
     ok += 1
-def csrf(ck): return monitor.csrf_for(ck)
-
-# 1. prima intrare: e-mail + parola veche => administrator
-s, t, _, _ = req("/login"); check("Prima intrare" in t, "mesaj prima intrare")
-s, t, ck, _ = req("/login", {"email": "x@test.ro", "parola": "gresita"}); check(s == 401, "parola gresita")
-s, t, ck, h = req("/login", {"email": "Catalin@Test.ro", "parola": "parola-veche-123"}); check(s == 303 and ck, "admin creat la prima intrare")
-admin = ck
-s, t, _, _ = req("/", cookie=admin); check("Primăria Rediu" in t and "Tehnicieni" in t, "home admin")
-
-# 2. tehnician nou + alocare la institutie
-s, t, _, _ = req("/utilizator/nou", {"csrf": csrf(admin), "email": "coleg@test.ro", "name": "Andrei", "pw": "parola-andrei-1", "lic_until": "2099-01-01"}, cookie=admin)
-check("a fost creat" in t, "cont tehnician")
-s, t, _, _ = req("/utilizator/nou", {"csrf": csrf(admin), "email": "expirat@test.ro", "name": "Vechi", "pw": "parola-veche-12", "lic_until": "2020-01-01"}, cookie=admin)
-s, t, _, _ = req("/utilizator/nou", {"csrf": "gresit", "email": "hack@test.ro", "name": "H", "pw": "parola-hack-123"}, cookie=admin); check(s == 403, "csrf")
-s, t, _, _ = req("/institutie/noua", {"csrf": csrf(admin), "name": "Școala Negrești", "max_pcs": "2", "freq": "saptamanal", "contact": "scoala@test.ro", "report_contact": "1", "expires": "2099-12-31"}, cookie=admin)
-check(s == 303, "institutie noua")
+cs = monitor.csrf_for
 con = sqlite3.connect(os.path.join(tmp, "monitor.db")); con.row_factory = sqlite3.Row
-andrei = con.execute("SELECT id FROM users WHERE email='coleg@test.ro'").fetchone()[0]
-s, t, _, _ = req("/institutie/2/tehnicieni", {"csrf": csrf(admin), "t%d" % andrei: "1"}, cookie=admin); check("salvați" in t, "alocare tehnician")
+def q1(sql, *a): return con.execute(sql, a).fetchone()
 
-# 3. API: login din aplicatie
-s, t, _, _ = req("/api/v2/login", js={"email": "coleg@test.ro", "parola": "nu"}); check(s == 401, "api parola gresita")
-s, t, _, _ = req("/api/v2/login", js={"email": "coleg@test.ro", "parola": "parola-andrei-1", "dispozitiv": "LAPTOP-A"}); d = json.loads(t)
-check(s == 200 and d["license"]["ok"] and [o["name"] for o in d["orgs"]] == ["Școala Negrești"], "api login tehnician: doar institutia lui")
-tok = d["token"]
-s, t, _, _ = req("/api/v2/cont", token=tok); check(s == 200 and json.loads(t)["user"]["name"] == "Andrei", "api cont")
-s, t, _, _ = req("/api/v2/cont", token="gresit"); check(s == 401, "token gresit")
-s, t, _, _ = req("/api/v2/login", js={"email": "expirat@test.ro", "parola": "parola-veche-12"}); dx = json.loads(t)
-check(s == 200 and not dx["license"]["ok"], "licenta expirata raportata")
-payload = {"machine_id": "UUID-1", "machine": "SEC-1", "model": "Dell OptiPlex", "os": "Windows 11", "score": 62, "level": 2, "verdict": "Discul are probleme",
-           "parts": [{"id": "disk0", "name": "SSD Kingston", "l": 2, "st": "Problemă", "sum": "sectoare realocate", "notes": ["12 sectoare"]}, {"id": "cpu", "name": "Procesor", "l": 0, "st": "Bun", "sum": "ok"}],
-           "recs": [{"p": 1, "a": "Înlocuiește SSD-ul", "d": "Fă backup", "part": "SSD 512 GB"}]}
-s, t, _, _ = req("/api/v2/audit", js={"payload": payload}, token=dx["token"]); check(s == 402, "audit refuzat cu licenta expirata")
-s, t, _, _ = req("/api/v2/audit", js={"payload": payload, "org_id": 1}, token=tok); check(s == 403, "audit la institutie nealocata refuzat")
-s, t, _, _ = req("/api/v2/audit", js={"payload": payload, "org_id": 2, "label": "Secretariat"}, token=tok); check(s == 200 and json.loads(t)["id"] == 1, "audit salvat")
-s, t, _, _ = req("/api/v2/audit", js={"payload": dict(payload, machine_id="UUID-9"), "client": "Ion Popescu"}, token=tok); check(s == 200, "audit fara institutie")
-s, t, _, _ = req("/api/v2/institutie/1/monitorizare", js={}, token=tok); check(s == 403, "cheie institutie straina refuzata")
-s, t, _, _ = req("/api/v2/institutie/2/monitorizare", js={}, token=tok); kd = json.loads(t); check(s == 200 and kd["cheie"] and kd["server"] == "https://monitor.test", "cheie monitorizare")
+# 2. migrarea: totul intra in firma Dsecure, administratorul devine proprietar
+check(q1("SELECT COUNT(*) FROM firms")[0] == 1 and q1("SELECT name FROM firms")[0] == "Dsecure", "firma Dsecure creata")
+check(q1("SELECT owner FROM users WHERE email='catalin@dsecure.test'")[0] == 1, "adminul v2 devine proprietar")
+check(q1("SELECT COUNT(*) FROM orgs WHERE firm_id=1")[0] == 1 and q1("SELECT firm_id FROM audits")[0] == 1, "institutia si auditul vechi in firma Dsecure")
+s, t, owner, _ = req("/login", {"email": "catalin@dsecure.test", "parola": "parola-catalin-1"}); check(s == 303 and owner, "proprietarul intra")
+s, t, _, _ = req("/", cookie=owner); check("Primăria Rediu" in t and "Firme și coduri" in t and "+ Adaugă instituție" in t, "pagina proprietarului")
 
-# 4. agentul trimite (v1 neschimbat) + alerta rosie
-s, t, _, _ = req("/api/v1/raport", js=dict(payload, label="Secretariat", day={"bsod": 2}), headers={"X-Cheie-Institutie": kd["cheie"]}); check(s == 200, "agent v1")
-s, t, _, _ = req("/api/v1/raport", js={"machine_id": "UUID-2", "score": 90, "level": 0, "parts": []}, headers={"X-Cheie-Institutie": kd["cheie"]})
-s, t, _, _ = req("/api/v1/raport", js={"machine_id": "UUID-3", "score": 90, "level": 0, "parts": []}, headers={"X-Cheie-Institutie": kd["cheie"]}); check(s == 403, "limita de calculatoare")
+# 3. cod de acces dupa plata -> firma noua se inregistreaza singura
+s, t, _, _ = req("/proprietar/cod", {"csrf": cs(owner), "luni": "12", "max_techs": "2", "max_pcs": "3", "note": "Service X, factura 1"}, cookie=owner)
+code = re.search(r"DSEC-[A-Z0-9]{4}-[A-Z0-9]{4}", t).group(0); check(code and "/inregistrare?cod=" in t, "cod generat cu link")
+s, t, _, _ = req("/inregistrare?cod=" + code); check(code in t, "linkul completeaza codul")
+s, t, ck, _ = req("/inregistrare", {"cod": "DSEC-AAAA-BBBB", "firma": "X", "name": "Ion", "email": "ion@x.test", "pw": "parola-ion-1234"}); check(s == 400 and "nu e valid" in t, "cod gresit refuzat")
+s, t, ck, _ = req("/inregistrare", {"cod": code.lower().replace("-", "")[4:], "firma": "Service X", "name": "Ion", "email": "Ion@X.test", "pw": "parola-ion-1234"})
+check(s == 303 and ck, "inregistrare cu cod (scris mic, fara cratime)")
+fx = ck
+s, t, _, _ = req("/inregistrare", {"cod": code, "firma": "Alta", "name": "A", "email": "a@a.test", "pw": "parola-alta-123"}); check(s == 400 and "folosit" in t, "codul nu merge de doua ori")
+time.sleep(0.2); check(any("Firmă nouă" in m[1] and m[0] == "copie@dsecure.test" for m in sent), "proprietarul anuntat de firma noua")
+fid = q1("SELECT id FROM firms WHERE name='Service X'")[0]
+fr = q1("SELECT * FROM firms WHERE id=?", fid)
+check(fr["plan_until"] == monitor.add_months(dt.date.today(), 12).isoformat() and fr["max_techs"] == 2 and fr["max_pcs"] == 3, "abonamentul din cod aplicat")
+s, t, _, _ = req("/?bun-venit=1", cookie=fx); check("Bun venit" in t and "Primăria Rediu" not in t and "Cum începi" in t and "Echipa" in t and "Firme și coduri" not in t, "firma noua: pagina goala cu pasi, izolata")
+
+# 4. administratorul firmei: institutie cu licenta din buton, tehnicieni cu limita
+s, t, _, _ = req("/institutie/noua", {"csrf": cs(fx), "name": "Școala A", "luni": "6"}, cookie=fx)
+check(s == 200 and "a fost adăugată" in t and "Salvează în cont" in t, "institutie adaugata, cu pasii pentru calculatoare")
+oa = q1("SELECT * FROM orgs WHERE name='Școala A'")
+check(oa["firm_id"] == fid and oa["expires"] == monitor.add_months(dt.date.today(), 6).isoformat(), "licenta 6 luni")
+s, t, _, _ = req("/institutie/%d/licenta" % oa["id"], {"csrf": cs(fx), "luni": "12"}, cookie=fx)
+check("limitat la abonamentul firmei" in t and q1("SELECT expires FROM orgs WHERE id=?", oa["id"])[0] == fr["plan_until"], "prelungirea nu trece de abonament")
+s, t, _, _ = req("/institutie/noua", {"csrf": cs(fx), "name": "școala a", "luni": "1"}, cookie=fx); check(s == 400 and "Există deja" in t, "nume duplicat refuzat")
+for i, em in enumerate(["t1@x.test", "t2@x.test", "t3@x.test"]):
+    s, t, _, _ = req("/echipa/nou", {"csrf": cs(fx), "name": "Tehnician %d" % i, "email": em, "pw": "parola-tehn-%d1" % i, "role": "tehnician"}, cookie=fx)
+check("Ai atins numărul" in t and q1("SELECT COUNT(*) FROM users WHERE firm_id=? AND role='tehnician'", fid)[0] == 2, "limita de 2 tehnicieni")
+
+# 5. tehnicianul: adauga institutii si calculatoare, nu sterge
+s, t, _, _ = req("/api/v2/login", js={"email": "t1@x.test", "parola": "parola-tehn-01"}); d = json.loads(t); tok = d["token"]
+check(s == 200 and d["license"]["ok"] and [o["name"] for o in d["orgs"]] == ["Școala A"] and d["firm"]["name"] == "Service X" and d["months"] == [1, 3, 6, 12], "tehnician logat in aplicatie")
+s, t, _, _ = req("/api/v2/institutie", js={"nume": "Liceul B", "luni": 3}, token=tok); d = json.loads(t)
+check(s == 200 and "Liceul B" in [o["name"] for o in d["orgs"]] and d["id"], "tehnicianul adauga institutie din aplicatie")
+ob = d["id"]
+payload = {"machine_id": "UUID-1", "machine": "SEC-1", "model": "Dell", "score": 62, "level": 2, "verdict": "Disc",
+           "parts": [{"id": "disk0", "name": "SSD", "l": 2, "st": "Problemă", "sum": "sectoare", "notes": ["12"]}], "recs": [{"p": 1, "a": "Înlocuiește SSD-ul"}]}
+s, t, _, _ = req("/api/v2/audit", js={"payload": payload, "org_id": 1}, token=tok); check(s == 403, "nu poate salva la institutia altei firme")
+s, t, _, _ = req("/api/v2/audit", js={"payload": payload, "org_id": oa["id"], "label": "Secretariat"}, token=tok); check(s == 200, "salvare in cont la institutie")
+s, t, _, _ = req("/api/v2/institutie/%d/monitorizare" % oa["id"], js={}, token=tok); key = json.loads(t)["cheie"]; check(s == 200 and key, "cod de monitorizare")
+s, t, tc, _ = req("/login", {"email": "t1@x.test", "parola": "parola-tehn-01"})
+s, t, _, _ = req("/", cookie=tc); check("Școala A" in t and "Echipa" not in t, "tehnicianul vede institutiile firmei, fara Echipa")
+s, t, _, _ = req("/institutie/%d" % oa["id"], cookie=tc); check("Ștergere" not in t and "Acordă licența" in t, "tehnicianul nu vede stergerea")
+s, t, _, _ = req("/institutie/%d/sterge" % oa["id"], {"csrf": cs(tc), "confirm": "Școala A"}, cookie=tc); check(s == 403 and q1("SELECT 1 FROM orgs WHERE id=?", oa["id"]), "tehnicianul nu poate sterge")
+s, t, _, _ = req("/institutie/noua", {"csrf": cs(tc), "name": "Grădinița C", "luni": "1"}, cookie=tc); check(s == 200 and "adăugată" in t, "tehnicianul adauga institutie din panou")
+s, t, _, _ = req("/echipa", cookie=tc); check(s == 404, "tehnicianul nu are Echipa")
+s, t, _, _ = req("/institutie/1", cookie=fx); check(s == 404, "firma nu vede institutia proprietarului")
+s, t, _, _ = req("/audit/1", cookie=fx); check(s == 404, "firma nu vede auditul proprietarului")
+
+# 6. agentul: limita de PC-uri pe firma si alerte catre echipa firmei
+for i in range(3):
+    s, t, _, _ = req("/api/v1/raport", js=dict(payload, machine_id="PC-%d" % i, day={"bsod": 1}), headers={"X-Cheie-Institutie": key})
+check(s == 200, "3 calculatoare monitorizate")
+s, t, _, _ = req("/api/v1/raport", js=dict(payload, machine_id="PC-9"), headers={"X-Cheie-Institutie": key}); check(s == 403 and "abonament" in t, "al 4-lea refuzat (limita firmei)")
 time.sleep(0.3)
-al = [x for x in sent if "Alertă" in x[1]]
-check(al and "coleg@test.ro" in al[0][0] and "admin@test.ro" in al[0][0], "alerta pe e-mail la admin + tehnician")
-s, t, _, _ = req("/", cookie=admin); check("class='badge'" in t and "card red" in t, "semn rosu pe institutie")
-s, t, ckA, _ = req("/login", {"email": "coleg@test.ro", "parola": "parola-andrei-1"}); check(ckA, "tehnician logat in panou")
-s, t, _, _ = req("/", cookie=ckA); check("Școala Negrești" in t and "Primăria Rediu" not in t and "/utilizatori" not in t, "tehnicianul vede doar institutia lui")
-s, t, _, _ = req("/institutie/1", cookie=ckA); check(s == 404, "institutie straina ascunsa")
-s, t, _, _ = req("/utilizatori", cookie=ckA); check(s == 404, "pagina tehnicieni ascunsa")
-s, t, _, _ = req("/institutie/noua", {"csrf": csrf(ckA), "name": "X"}, cookie=ckA); check(s == 403, "tehnicianul nu creeaza institutii")
-s, t, _, _ = req("/institutie/2", cookie=ckA); check("alerte nerezolvate" in t and "Secretariat" in t and "Andrei" in t, "pagina institutiei cu alerte si audit")
-aid = con.execute("SELECT id FROM alerts WHERE ack_at IS NULL LIMIT 1").fetchone()[0]
-n_open = con.execute("SELECT COUNT(*) FROM alerts WHERE ack_at IS NULL").fetchone()[0]
-s, t, _, _ = req("/alerta/%d/vazut" % aid, {"csrf": csrf(ckA), "back": "/alerte"}, cookie=ckA); check(s == 303, "alerta rezolvata")
-check(con.execute("SELECT COUNT(*) FROM alerts WHERE ack_at IS NULL").fetchone()[0] == n_open - 1, "alerta inchisa in baza")
-s, t, _, _ = req("/institutie/2/raport", cookie=ckA); check("Raport final" in t and "Înlocuiește SSD-ul" in t and "Andrei" in t, "raport final")
-s, t, _, _ = req("/audituri", cookie=ckA); check("Ion Popescu" in t and "Secretariat" in t, "lista audituri")
-s, t, _, _ = req("/audit/2/asociaza", {"csrf": csrf(ckA), "org_id": "2"}, cookie=ckA); check("Salvat" in t, "asociere audit la institutie")
-s, t, _, _ = req("/audit/2/asociaza", {"csrf": csrf(ckA), "org_id": "1"}, cookie=ckA); check(s == 403, "asociere la institutie straina refuzata")
+al = [m for m in sent if "Alertă" in m[1]]
+check(al and "ion@x.test" in al[0][0] and "t1@x.test" in al[0][0] and "catalin@dsecure.test" not in al[0][0] and "copie@dsecure.test" not in al[0][0], "alertele ajung doar la firma")
+s, t, _, _ = req("/", cookie=fx); check("card red" in t, "semn rosu")
+s, t, _, _ = req("/institutie/%d/raport" % oa["id"], cookie=tc); check("Tehnician 0" in t and "Înlocuiește SSD-ul" in t, "raport final cu tehnicianul")
 
-# 5. offline + rapoarte periodice
-con.execute("UPDATE machines SET last_seen=? WHERE machine_id='UUID-2'", (int(time.time()) - 40 * 3600,)); con.commit()
-sent.clear(); monitor.check_offline(); monitor.check_offline()
-check(len([x for x in sent if "Alertă" in x[1]]) == 1, "alerta offline o singura data")
-import datetime as dt
-check(monitor.due_freq("saptamanal", dt.date(2026, 11, 30)) == 7 and monitor.due_freq("saptamanal", dt.date(2026, 12, 1)) == 0, "saptamanal lunea")
-check(monitor.due_freq("lunar", dt.date(2026, 12, 1)) == 30 and monitor.due_freq("lunar", dt.date(2026, 3, 1)) == 28, "lunar pe 1")
+# 7. abonament expirat, reinnoire cu cod, butoanele proprietarului
+con.execute("UPDATE firms SET plan_until=? WHERE id=?", ((dt.date.today() - dt.timedelta(days=1)).isoformat(), fid)); con.commit()
+s, t, _, _ = req("/api/v2/audit", js={"payload": payload}, token=tok); check(s == 402, "aplicatia oprita la abonament expirat")
+s, t, _, _ = req("/api/v1/raport", js=dict(payload, machine_id="PC-0"), headers={"X-Cheie-Institutie": key}); check(s == 403, "monitorizarea oprita")
+s, t, _, _ = req("/", cookie=fx); check("Abonamentul firmei a expirat" in t, "banner expirat")
+s, t, _, _ = req("/institutie/noua", {"csrf": cs(fx), "name": "Nouă", "luni": "1"}, cookie=fx); check(s == 402, "nu se adauga cu abonament expirat")
+s, t, _, _ = req("/proprietar/cod", {"csrf": cs(owner), "luni": "3", "max_techs": "5", "max_pcs": "10"}, cookie=owner)
+code2 = re.search(r"DSEC-[A-Z0-9]{4}-[A-Z0-9]{4}", t).group(0)
+s, t, _, _ = req("/setari/cod", {"csrf": cs(fx), "cod": code2}, cookie=fx)
+fr = q1("SELECT * FROM firms WHERE id=?", fid)
+check("Gata" in t and fr["plan_until"] == monitor.add_months(dt.date.today(), 3).isoformat() and fr["max_techs"] == 5 and fr["max_pcs"] == 10, "reinnoire cu cod nou")
+s, t, _, _ = req("/api/v2/audit", js={"payload": payload}, token=tok); check(s == 200, "aplicatia merge din nou")
+s, t, _, _ = req("/proprietar/firma/%d" % fid, {"csrf": cs(owner), "act": "1"}, cookie=owner)
+check(q1("SELECT plan_until FROM firms WHERE id=?", fid)[0] == monitor.add_months(dt.date.fromisoformat(fr["plan_until"]), 1).isoformat(), "proprietarul +1 luna")
+s, t, _, _ = req("/proprietar/firma/%d" % fid, {"csrf": cs(owner), "act": "dezactiveaza"}, cookie=owner)
+s, t, _, _ = req("/api/v2/cont", token=tok); check(not json.loads(t)["license"]["ok"], "firma dezactivata")
+req("/proprietar/firma/%d" % fid, {"csrf": cs(owner), "act": "activeaza"}, cookie=owner)
+s, t, _, _ = req("/proprietar", cookie=fx); check(s == 404, "firma nu vede pagina proprietarului")
+s, t, _, _ = req("/proprietar/cod", {"csrf": cs(fx), "luni": "12"}, cookie=fx); check(s == 404, "firma nu genereaza coduri")
+
+# 8. rapoarte zilnice pe firme, offline, stergere de catre administrator
 sent.clear(); monitor.daily_report(True)
-check(sent and sent[0][0] == "admin@test.ro" and "alerte deschise" in sent[0][1], "raport zilnic admin")
-err = monitor.send_org_report(2, 7)
-check(any("săptămânal" in x[1] and x[0] == "scoala@test.ro" for x in sent), "raport saptamanal institutie")
-
-# 6. parola schimbata => sesiunea veche cade; deconectare aplicatii
-s, t, ck2, _ = req("/setari/parola", {"csrf": csrf(ckA), "vechi": "parola-andrei-1", "noua": "parola-andrei-2"}, cookie=ckA); check(s == 303 and ck2, "schimbare parola")
-s, t, _, _ = req("/", cookie=ckA); check(s == 303, "sesiunea veche invalida")
-s, t, _, _ = req("/setari/deconectare", {"csrf": csrf(ck2)}, cookie=ck2)
-s, t, _, _ = req("/api/v2/cont", token=tok); check(s == 401, "token revocat")
-s, t, _, _ = req("/utilizator/%d" % con.execute("SELECT id FROM users WHERE role='admin'").fetchone()[0], {"csrf": csrf(admin), "role": "tehnician", "active": "1", "name": "A"}, cookie=admin)
-check("Nu îți poți" in t, "adminul nu se poate retrograda singur")
+rx = [m for m in sent if "Service X" in m[1]]
+check(rx and "ion@x.test" in rx[0][0] and "t1@x.test" not in rx[0][0], "raportul zilnic la administratorul firmei")
+con.execute("UPDATE machines SET last_seen=? WHERE machine_id='PC-1'", (int(time.time()) - 40 * 3600,)); con.commit()
+sent.clear(); monitor.check_offline(); monitor.check_offline()
+check(len([m for m in sent if "Alertă" in m[1]]) == 1, "alerta offline o singura data")
+t1 = q1("SELECT id FROM users WHERE email='t1@x.test'")[0]
+s, t, _, _ = req("/echipa/%d" % t1, {"csrf": cs(fx), "act": "sterge"}, cookie=fx); check("a fost șters" in t, "administratorul sterge tehnician")
+s, t, _, _ = req("/api/v2/cont", token=tok); check(s == 401, "tokenul tehnicianului sters nu mai merge")
+s, t, _, _ = req("/institutie/%d/sterge" % ob, {"csrf": cs(fx), "confirm": "liceul b"}, cookie=fx); check("a fost ștearsă" in t, "administratorul sterge institutia")
+s, t, _, _ = req("/echipa/%d" % q1("SELECT id FROM users WHERE email='catalin@dsecure.test'")[0], {"csrf": cs(fx), "act": "sterge"}, cookie=fx)
+check(q1("SELECT 1 FROM users WHERE email='catalin@dsecure.test'"), "nu poate sterge conturi din alta firma")
 print("OK — %d verificări" % ok)
 srv.shutdown()

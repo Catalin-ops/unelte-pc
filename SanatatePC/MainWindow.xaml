@@ -197,6 +197,12 @@
             <TextBlock Text="Activează Pro"/>
           </StackPanel>
         </Button>
+        <Button x:Name="SaveCloudBtn" Style="{StaticResource Primary}" Margin="10,4,0,4" Visibility="Collapsed" ToolTip="Salvează acest calculator în contul Dsecure, la o instituție sau la un client">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE753;" FontFamily="Segoe MDL2 Assets" Margin="0,2,8,0"/>
+            <TextBlock Text="Salvează în cont"/>
+          </StackPanel>
+        </Button>
         <Button x:Name="AccountBtn" Style="{StaticResource Ghost}" ToolTip="Contul Dsecure: licența Pro pe cont și calculatoarele verificate salvate pe instituții">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" Margin="0,2,8,0"/>
