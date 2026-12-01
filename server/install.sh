@@ -166,12 +166,16 @@ Persistent=true
 WantedBy=timers.target
 EOF
 
+install -d -m 755 /etc/caddy/sites
 cat > /etc/caddy/Caddyfile <<EOF
 $DOMAIN {
 	encode gzip
 	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy 127.0.0.1:8080
 }
+
+# alte site-uri de pe acest server (de ex. wifi.dsecure.ro)
+import /etc/caddy/sites/*.caddy
 EOF
 
 systemctl daemon-reload

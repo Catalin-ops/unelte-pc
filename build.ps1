@@ -1,4 +1,4 @@
-# Construieste RecuperareFisiere.exe, SanatatePC.exe si GeneratorLicente.exe cu compilatorul C# inclus in Windows (.NET Framework 4.x).
+# Construieste RecuperareFisiere.exe, SanatatePC.exe, WiFiStabil.exe si GeneratorLicente.exe cu compilatorul C# inclus in Windows (.NET Framework 4.x).
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
@@ -37,5 +37,6 @@ Build 'RecuperareFisiere' 'RecuperareFisiere' 'recuperare.ico' 'app.manifest' @(
 Build 'SanatatePC' 'SanatatePC' 'sanatate.ico' 'app.manifest' @()
 # varianta pentru Microsoft Store (MSIX): porneste fara cerere de administrator
 Build 'SanatatePC_Store' 'SanatatePC' 'sanatate.ico' 'app_user.manifest' @()
+Build 'WiFiStabil' 'WiFiStabil' 'wifi.ico' 'app_user.manifest' @((Resolve-Path 'SanatatePC\Licenta.cs').Path)
 Build 'GeneratorLicente' 'GeneratorLicente' 'sanatate.ico' 'app_user.manifest' @((Resolve-Path 'SanatatePC\Licenta.cs').Path)
 Get-ChildItem dist
