@@ -64,7 +64,11 @@ namespace InfoPcDisk
             TextBlock loginMsg = (TextBlock)d.FindName("LoginMsg"), msg = (TextBlock)d.FindName("Msg");
             ListBox orgList = (ListBox)d.FindName("OrgList");
             Button loginBtn = (Button)d.FindName("LoginBtn"), saveBtn = (Button)d.FindName("SaveBtn"), monBtn = (Button)d.FindName("MonitorBtn"),
-                   syncBtn = (Button)d.FindName("SyncBtn"), logoutBtn = (Button)d.FindName("LogoutBtn");
+                   syncBtn = (Button)d.FindName("SyncBtn"), logoutBtn = (Button)d.FindName("LogoutBtn"),
+                   newOrgBtn = (Button)d.FindName("NewOrgBtn"), addOrgBtn = (Button)d.FindName("AddOrgBtn");
+            FrameworkElement newOrgPanel = (FrameworkElement)d.FindName("NewOrgPanel");
+            TextBox newOrgName = (TextBox)d.FindName("NewOrgName");
+            Panel monthsPanel = (Panel)d.FindName("MonthsPanel");
             string lastUrl = "";
             int keepOrg = 0;
 
@@ -74,7 +78,7 @@ namespace InfoPcDisk
             };
             Action<bool> busy = delegate(bool b)
             {
-                foreach (Button x in new Button[] { loginBtn, saveBtn, monBtn, syncBtn, logoutBtn }) x.IsEnabled = !b;
+                foreach (Button x in new Button[] { loginBtn, saveBtn, monBtn, syncBtn, logoutBtn, newOrgBtn, addOrgBtn }) x.IsEnabled = !b;
                 d.Cursor = b ? System.Windows.Input.Cursors.Wait : null;
             };
             Action updateButtons = delegate
@@ -82,6 +86,7 @@ namespace InfoPcDisk
                 AccountOrg o = orgList.SelectedItem as AccountOrg;
                 clientPanel.Visibility = o == null || o.Id == 0 ? Visibility.Visible : Visibility.Collapsed;
                 saveBtn.IsEnabled = Cont.Current.IsPro;
+                newOrgBtn.IsEnabled = Cont.Current.IsPro;
                 monBtn.IsEnabled = Cont.Current.IsPro && o != null && o.Id > 0 && o.Monitor && !Collect.IsPackaged;
             };
             Action show = delegate
@@ -95,7 +100,7 @@ namespace InfoPcDisk
                     if (email.Text.Length == 0) email.Text = a.Email;
                     return;
                 }
-                ((TextBlock)d.FindName("AccTitle")).Text = a.Name + (a.Role == "admin" ? " · administrator" : " · tehnician");
+                ((TextBlock)d.FindName("AccTitle")).Text = a.Name + (a.Firm.Length > 0 ? " · " + a.Firm : "") + (a.Role == "admin" ? " · administrator" : " · tehnician");
                 string licTxt = a.IsPro ? "Licență Pro activă (" + a.LicText + ")"
                     : a.OfflineTooLong ? "Licența nu a mai fost verificată de peste " + Account.GraceDays + " zile. Conectează calculatorul la internet și apasă „Actualizează”."
                     : "Licența contului nu e activă (" + a.LicText + "). Contactează administratorul.";
@@ -245,6 +250,47 @@ namespace InfoPcDisk
                 t.Start();
             };
 
+            ((System.Windows.Documents.Hyperlink)d.FindName("RegisterLink")).Click += delegate
+            {
+                try { System.Diagnostics.Process.Start(Cont.RegisterUrl(server.Text)); } catch (Exception) { }
+            };
+            newOrgBtn.Click += delegate
+            {
+                newOrgPanel.Visibility = newOrgPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+                if (newOrgPanel.Visibility == Visibility.Visible) newOrgName.Focus();
+            };
+            ((Button)d.FindName("CancelOrgBtn")).Click += delegate { newOrgPanel.Visibility = Visibility.Collapsed; };
+            addOrgBtn.Click += delegate
+            {
+                string name = newOrgName.Text.Trim();
+                if (name.Length == 0) { say("Scrie numele instituției.", "#F87171"); newOrgName.Focus(); return; }
+                int months = 12;
+                foreach (UIElement el in monthsPanel.Children)
+                {
+                    RadioButton rb = el as RadioButton;
+                    if (rb != null && rb.IsChecked == true) int.TryParse(rb.Tag as string, out months);
+                }
+                Account a = Cont.Current;
+                busy(true);
+                say("Adaug instituția…", "#8A96B0");
+                Thread t = new Thread(delegate()
+                {
+                    int id; string note;
+                    string err = Cont.CreateOrg(a, name, months, out id, out note);
+                    d.Dispatcher.BeginInvoke(new Action(delegate
+                    {
+                        busy(false);
+                        if (err != null) { if (!Cont.Current.LoggedIn) show(); say(err, "#F87171"); updateButtons(); return; }
+                        keepOrg = id;
+                        newOrgName.Text = "";
+                        newOrgPanel.Visibility = Visibility.Collapsed;
+                        show();
+                        say("Instituția „" + name + "” a fost adăugată. " + note + " Acum apasă „Salvează acest PC în cont”.", "#4ADE80");
+                    }));
+                });
+                t.IsBackground = true;
+                t.Start();
+            };
             ((Button)d.FindName("PanelBtn")).Click += delegate
             {
                 try { System.Diagnostics.Process.Start(lastUrl.Length > 0 ? lastUrl : Cont.Current.Server); } catch (Exception) { }

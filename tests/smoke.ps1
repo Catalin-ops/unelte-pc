@@ -110,6 +110,10 @@ if ($py) {
         $sent = $K.GetMethod('FlushQueue').Invoke($null, @($acct))
         Write-Host "Trimise din coada: $sent"
         if ($sent -lt 1 -or $K.GetProperty('QueueCount').GetValue($null) -ne 0) { throw 'Coada nu s-a golit' }
+        $a = [object[]]@($acct, 'Liceul CI', 3, 0, $null)
+        $err = $K.GetMethod('CreateOrg').Invoke($null, $a)
+        Write-Host "Institutie noua din aplicatie: err=$err id=$($a[3]) mesaj=$($a[4]) firma=$($acct.Firm)"
+        if ($err -or $a[3] -le 0 -or $acct.Orgs.Count -ne 2 -or $acct.Firm -ne 'Firma CI') { throw 'Institutia noua nu a fost creata din aplicatie' }
         $a = [object[]]@($acct, $oid, $null, $null)
         $err = $K.GetMethod('MonitorKey').Invoke($null, $a)
         Write-Host "Cod monitorizare: err=$err server=$($a[2]) cheie=$($a[3])"
