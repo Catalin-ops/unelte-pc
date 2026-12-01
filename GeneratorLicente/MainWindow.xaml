@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Generator Licențe — Info PC Electric" Width="720" Height="720" MinWidth="620" MinHeight="600"
+        Title="Generator Licențe — Dsecure" Width="720" Height="720" MinWidth="620" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="#0E131F" FontFamily="Segoe UI" Foreground="#E6EAF2"
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
   <Window.Resources>

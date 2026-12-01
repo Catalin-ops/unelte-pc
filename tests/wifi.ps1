@@ -25,9 +25,9 @@ if ($x2.Valid) { throw 'Cheia cu prefixul schimbat a fost acceptata' }
 Write-Host "Folder date: $($L.GetProperty('AppDataDir').GetValue($null))"
 
 # 3. motorul: 10 secunde de masuratori reale pe runner (fara Wi-Fi: testeaza conexiunea pe cablu)
-$wi = $asm.GetType('InfoPcWifi.Wlan').GetMethod('Query').Invoke($null, @())
+$wi = $asm.GetType('DsecureWifi.Wlan').GetMethod('Query').Invoke($null, @())
 Write-Host "Placa Wi-Fi gasita: $($wi.Found) conectat: $($wi.Connected)"
-$M = $asm.GetType('InfoPcWifi.Monitor')
+$M = $asm.GetType('DsecureWifi.Monitor')
 $m = [Activator]::CreateInstance($M)
 $m.MaxMinutes = 0.17
 $m.SaveDir = Join-Path $env:RUNNER_TEMP 'wifi_test'
@@ -43,7 +43,7 @@ if (-not (Test-Path $csv)) { throw 'Lipseste masuratori.csv' }
 Write-Host "CSV: $((Get-Content $csv).Count) randuri"
 
 # 4. raport HTML si export CSV
-$R = $asm.GetType('InfoPcWifi.Report')
+$R = $asm.GetType('DsecureWifi.Report')
 $html = Join-Path (Get-Location).Path 'shots\wifi\raport_runner.html'
 $mo = $m.PSObject.BaseObject; $so = $snap.PSObject.BaseObject
 $R.GetMethod('SaveHtml').Invoke($null, [object[]]@([string]$html, $mo, $so, [string]'Test CI', $true)) | Out-Null
@@ -51,6 +51,38 @@ $len = (Get-Item $html).Length
 Write-Host "Raport HTML: $len octeti"
 if ($len -lt 10000 -or (Get-Content $html -Raw) -match '/\*__DATA__\*/') { throw 'Raportul HTML nu a fost completat' }
 $R.GetMethod('SaveCsv').Invoke($null, [object[]]@([string](Join-Path $env:RUNNER_TEMP 'export.csv'), $so, [int]1)) | Out-Null
+
+# 4b. contul Premium: aplicatia intra in cont pe serverul Wi-Fi Stabil (pornit local) si primeste Premium
+$env:PYTHONUTF8 = '1'
+$srvp = Start-Process -FilePath python -ArgumentList 'wifiserver\tests\test_wifi.py', '--serve', '18799' -PassThru -NoNewWindow
+$up = $false
+for ($i = 0; $i -lt 40 -and -not $up; $i++) { Start-Sleep -Milliseconds 500; try { $up = (Invoke-WebRequest 'http://127.0.0.1:18799/sanatate' -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200 } catch {} }
+if (-not $up) { throw 'Serverul Wi-Fi Stabil nu a pornit' }
+$env:WIFISTABIL_SERVER = 'http://127.0.0.1:18799'
+$K = $asm.GetType('DsecureWifi.Cont')
+function Login($em, $pw) { $a = [object[]]@($em, $pw, $null); $err = $K.GetMethod('Login').Invoke($null, $a); return @($err, $a[2]) }
+$r = Login 'demo@dsecure.ro' 'gresita'
+Write-Host "Parola gresita: $($r[0])"
+if (-not $r[0]) { throw 'Login cu parola gresita a reusit' }
+$r = Login 'demo@dsecure.ro' 'parola-demo-1'
+if ($r[0]) { throw "Login esuat: $($r[0])" }
+$acc = $r[1]
+Write-Host "Cont: $($acc.Email) Premium=$($acc.IsPremium) pana la $($acc.UntilText)"
+if (-not $acc.IsPremium) { throw 'Contul demo ar trebui sa aiba Premium' }
+$re = $K.GetMethod('Load').Invoke($null, @())
+if ($re.Token -ne $acc.Token -or -not $re.IsPremium) { throw 'Contul salvat (DPAPI) nu se reciteste corect' }
+$e2 = $K.GetMethod('Refresh').Invoke($null, @($re))
+if ($e2) { throw "Reimprospatare esuata: $e2" }
+$K.GetMethod('Logout').Invoke($null, @($re)) | Out-Null
+$e3 = $K.GetMethod('Refresh').Invoke($null, @($re))
+Write-Host "Dupa iesire: $e3"
+if (-not $e3) { throw 'Tokenul merge si dupa iesire' }
+$r = Login 'free@dsecure.ro' 'parola-demo-1'
+if ($r[0] -or $r[1].IsPremium) { throw 'Contul Free nu trebuie sa aiba Premium' }
+$K.GetMethod('Logout').Invoke($null, @($r[1])) | Out-Null
+Write-Host 'Cont Premium: OK (login, salvare DPAPI, verificare, iesire, cont Free)'
+Stop-Process -Id $srvp.Id -Force -ErrorAction SilentlyContinue
+Remove-Item Env:WIFISTABIL_SERVER
 
 # 5. capturi: date de demonstratie + test real pornit din aplicatie
 function Cap($file, $argsx, $size = '1600x1000') {
@@ -74,9 +106,9 @@ $makeappx = Join-Path $kit 'makeappx.exe'; $signtool = Join-Path $kit 'signtool.
 $id = @{}
 foreach ($l in Get-Content 'store_wifi\identitate.txt' -Encoding UTF8) { if ($l -match '^(\w+)=(.*)$') { $id[$matches[1]] = $matches[2].Trim() } }
 $real = $id['Name'] -and $id['Publisher']
-$name = if ($real) { $id['Name'] } else { 'InfoPCElectric.WiFiStabil.Test' }
-$pub = if ($real) { $id['Publisher'] } else { 'CN=InfoPcTest' }
-$pubName = if ($id['PublisherDisplayName']) { $id['PublisherDisplayName'] } else { 'Info PC Electric S.R.L.' }
+$name = if ($real) { $id['Name'] } else { 'Dsecure.WiFiStabil.Test' }
+$pub = if ($real) { $id['Publisher'] } else { 'CN=DsecureTest' }
+$pubName = if ($id['PublisherDisplayName']) { $id['PublisherDisplayName'] } else { 'Dsecure' }
 Write-Host "Identitate Wi-Fi Stabil: $name / $pub (reala: $real)"
 $dir = Join-Path $env:RUNNER_TEMP 'msix_wifi'
 if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }

@@ -1,5 +1,5 @@
-// Wi-Fi Stabil - Info PC Electric
-// Fereastra principala: testul de stabilitate (pornire/oprire, durata), starea live, graficul, intreruperile si licenta Free/Pro.
+// Wi-Fi Stabil - Dsecure (DigitalSecureIt)
+// Fereastra principala: testul de stabilitate (pornire/oprire, durata), starea live, graficul, intreruperile si Free/Premium.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -18,29 +18,30 @@ using InfoPcDisk;
 
 [assembly: AssemblyTitle("Wi-Fi Stabil")]
 [assembly: AssemblyDescription("Testează dacă rețeaua Wi-Fi e stabilă sau cade")]
-[assembly: AssemblyCompany("Info PC Electric S.R.L.")]
+[assembly: AssemblyCompany("DigitalSecureIt")]
 [assembly: AssemblyProduct("Wi-Fi Stabil")]
-[assembly: AssemblyCopyright("© 2026 Info PC Electric")]
+[assembly: AssemblyCopyright("© 2026 Dsecure")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyInformationalVersion("1.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
-namespace InfoPcWifi
+namespace DsecureWifi
 {
     public class MainApp
     {
-        const string SalesEmail = "catalin@infopc.ro";
         const int FreeMinutes = 60;
 
         Window win;
         Chart chart;
         Monitor mon;
         License lic;
+        Account acct = new Account();
         DispatcherTimer timer;
         bool demo, finishedShown;
         string testDir;
 
-        bool Pro { get { return lic != null && lic.IsPro; } }
+        bool Pro { get { return (lic != null && lic.IsPro) || acct.IsPremium; } }
+        string LicName { get { return acct.IsPremium ? acct.DisplayName : lic != null ? lic.Name : ""; } }
 
         [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
         static void Awake(bool on) { try { SetThreadExecutionState(on ? 0x80000001u : 0x80000000u); } catch (Exception) { } }
@@ -106,7 +107,9 @@ namespace InfoPcWifi
 
             lic = Licensing.Load();
             Licensing.CopyToExeDirIfMissing(lic);
+            if (Arg("captura") == null) acct = Cont.Load();
             UpdateLicenseUi();
+            RefreshAccountAsync();
 
             MouseButtonEventHandler act = delegate { ShowActivation(); };
             F<Border>("LicBadge").MouseLeftButtonUp += act;
@@ -241,7 +244,7 @@ namespace InfoPcWifi
             if (!demo && mon.StopReason == "durata" && Arg("captura") == null)
             {
                 win.Activate();
-                string extra = !Pro && mon.MaxMinutes >= FreeMinutes ? "\n\nÎn versiunea Free testul durează cel mult o oră. Cu Pro îl poți lăsa toată noaptea." : "";
+                string extra = !Pro && mon.MaxMinutes >= FreeMinutes ? "\n\nÎn versiunea Free testul durează cel mult o oră. Cu Premium (25 lei/lună sau 5 lei/zi) îl poți lăsa toată noaptea." : "";
                 MessageBox.Show(win, "Testul s-a terminat.\n\n" + T("VerdictTitle").Text + "\n" + T("VerdictText").Text + extra, "Wi-Fi Stabil", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
@@ -249,7 +252,7 @@ namespace InfoPcWifi
         void FinishFiles()
         {
             if (testDir == null || !Pro) return;
-            try { Report.SaveHtml(Path.Combine(testDir, "raport.html"), mon, mon.Snap(true), lic.Name, true); } catch (Exception) { }
+            try { Report.SaveHtml(Path.Combine(testDir, "raport.html"), mon, mon.Snap(true), LicName, true); } catch (Exception) { }
         }
 
         // ------------------------------------------------------------ afisare
@@ -400,11 +403,11 @@ namespace InfoPcWifi
             F<Border>("VerdictBox").Visibility = Visibility.Visible;
         }
 
-        // ------------------------------------------------------------ raport / export (Pro)
+        // ------------------------------------------------------------ raport / export (Premium)
         bool NeedPro(string what)
         {
             if (Pro) return false;
-            if (MessageBox.Show(win, what + " e disponibil în versiunea Pro.\n\nVrei să activezi Pro acum?", "Wi-Fi Stabil", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+            if (MessageBox.Show(win, what + " e disponibil în Premium (25 lei/lună sau 5 lei/zi).\n\nVrei să activezi Premium acum?", "Wi-Fi Stabil", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
                 ShowActivation();
             return true;
         }
@@ -428,7 +431,7 @@ namespace InfoPcWifi
             if (d.ShowDialog(win) != true) return;
             try
             {
-                Report.SaveHtml(d.FileName, mon, mon.Snap(true), lic.Name, !mon.Running);
+                Report.SaveHtml(d.FileName, mon, mon.Snap(true), LicName, !mon.Running);
                 System.Diagnostics.Process.Start(d.FileName);
             }
             catch (Exception ex) { MessageBox.Show(win, "Nu am putut salva raportul: " + ex.Message, "Wi-Fi Stabil", MessageBoxButton.OK, MessageBoxImage.Error); }
@@ -447,7 +450,25 @@ namespace InfoPcWifi
             catch (Exception ex) { MessageBox.Show(win, "Nu am putut salva fișierul: " + ex.Message, "Wi-Fi Stabil", MessageBoxButton.OK, MessageBoxImage.Error); }
         }
 
-        // ------------------------------------------------------------ licenta
+        // ------------------------------------------------------------ Premium (cont pe wifi.dsecure.ro sau cheie de licenta)
+        static void OpenSite(string path)
+        {
+            try { System.Diagnostics.Process.Start(Cont.Server + path); } catch (Exception) { }
+        }
+
+        void RefreshAccountAsync()
+        {
+            if (!acct.LoggedIn || Arg("captura") != null) return;
+            Account a = acct;
+            System.Threading.Thread t = new System.Threading.Thread(delegate()
+            {
+                string err = Cont.Refresh(a);
+                win.Dispatcher.BeginInvoke(new Action(delegate { if (err == null || !a.LoggedIn) { acct = a.LoggedIn ? a : new Account(); UpdateLicenseUi(); } }));
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
         void UpdateLicenseUi()
         {
             TextBlock t = T("LicTitle"), sub = T("LicSub");
@@ -455,28 +476,37 @@ namespace InfoPcWifi
             Button proBtn = F<Button>("ProBtn");
             if (Pro)
             {
-                int days = lic.DaysLeft;
-                bool soon = days <= 30;
-                t.Text = "PRO · " + lic.Name;
+                t.Text = "PREMIUM · " + LicName;
                 t.Foreground = B("#4ADE80");
-                sub.Text = lic.Lifetime ? "licență fără expirare" : soon ? "expiră în " + Math.Max(0, days) + " zile (" + lic.ExpiresText + ")" : "valabilă până la " + lic.ExpiresText;
+                bool soon;
+                if (acct.IsPremium)
+                {
+                    soon = (acct.PremiumUntilLocal - DateTime.Now).TotalDays <= 3;
+                    sub.Text = "activ până la " + acct.UntilText;
+                }
+                else
+                {
+                    soon = !lic.Lifetime && lic.DaysLeft <= 30;
+                    sub.Text = lic.Lifetime ? "licență fără expirare" : "valabilă până la " + lic.ExpiresText;
+                }
                 sub.Foreground = B(soon ? "#FBBF24" : "#86EFAC");
                 badge.Background = B("#0B2A1F");
-                proBtn.Visibility = soon && !lic.Lifetime ? Visibility.Visible : Visibility.Collapsed;
-                ((TextBlock)((StackPanel)proBtn.Content).Children[1]).Text = "Reînnoiește";
-                win.Title = "Wi-Fi Stabil Pro — licențiat pentru " + lic.Name;
+                proBtn.Visibility = soon && (acct.IsPremium || !lic.Lifetime) ? Visibility.Visible : Visibility.Collapsed;
+                ((TextBlock)((StackPanel)proBtn.Content).Children[1]).Text = "Prelungește";
+                win.Title = "Wi-Fi Stabil Premium — " + LicName;
             }
             else
             {
-                bool expired = lic != null && lic.Valid && lic.Expired;
-                t.Text = expired ? "Licența a expirat" : "Versiunea Free";
-                t.Foreground = B(expired ? "#F87171" : "#94A3B8");
-                sub.Text = expired ? "pe " + lic.ExpiresText + " — apasă pentru reînnoire" : "teste de până la 1 oră";
-                sub.Foreground = B("#8A96B0");
+                bool expiredAcc = acct.LoggedIn && acct.PremiumUntil > 0 && !acct.HasPaid;
+                bool offline = acct.LoggedIn && acct.HasPaid && acct.OfflineTooLong;
+                t.Text = acct.LoggedIn ? acct.DisplayName : "Versiunea Free";
+                t.Foreground = B("#94A3B8");
+                sub.Text = offline ? "conectează-te la internet ca să verific Premium" : expiredAcc ? "Premium a expirat pe " + acct.UntilText : acct.LoggedIn ? "cont fără Premium" : "teste de până la 1 oră";
+                sub.Foreground = B(offline || expiredAcc ? "#FBBF24" : "#8A96B0");
                 badge.Background = B("#1E293B");
                 proBtn.Visibility = Visibility.Visible;
-                ((TextBlock)((StackPanel)proBtn.Content).Children[1]).Text = "Activează Pro";
-                win.Title = "Wi-Fi Stabil (Free) — Info PC Electric";
+                ((TextBlock)((StackPanel)proBtn.Content).Children[1]).Text = acct.LoggedIn ? "Cumpără Premium" : "Premium";
+                win.Title = "Wi-Fi Stabil (Free) — Dsecure";
             }
             F<FrameworkElement>("FreeBanner").Visibility = Pro ? Visibility.Collapsed : Visibility.Visible;
             foreach (object o in F<WrapPanel>("DurPanel").Children)
@@ -485,82 +515,124 @@ namespace InfoPcWifi
                 if (r == null) continue;
                 int m = Minutes(r);
                 string baseText = m == 15 ? "15 min" : m == 60 ? "1 oră" : m == 240 ? "4 ore" : m == 480 ? "8 ore" : "Până opresc eu";
-                r.Content = Pro || m == 15 || m == 60 ? baseText : baseText + " · Pro";
+                r.Content = Pro || m == 15 || m == 60 ? baseText : baseText + " · Premium";
             }
         }
 
         void ShowActivation()
         {
-            Window d = LoadWindow("Activare.xaml");
+            Window d = LoadWindow("Premium.xaml");
             d.Owner = win;
+            TextBox email = (TextBox)d.FindName("EmailBox");
+            PasswordBox pass = (PasswordBox)d.FindName("PassBox");
             TextBox key = (TextBox)d.FindName("KeyBox");
-            CheckBox stick = (CheckBox)d.FindName("OnStick");
-            TextBlock err = (TextBlock)d.FindName("ErrText");
-            Button remove = (Button)d.FindName("RemoveBtn");
-            bool canStick = Licensing.CanWriteExeDir;
-            stick.IsChecked = canStick;
-            stick.IsEnabled = canStick;
-            if (!canStick) ((TextBlock)d.FindName("StickHint")).Text = Licensing.IsInstalled
-                ? "Aplicația e instalată, așa că licența rămâne pe acest calculator. Pentru stick, copiază WiFiStabil.exe pe stick și activează de acolo."
-                : "Nu pot scrie în folderul aplicației; licența rămâne pe acest calculator.";
-            if (lic != null && lic.Valid)
+            TextBlock err = (TextBlock)d.FindName("ErrText"), ok = (TextBlock)d.FindName("OkText");
+            Button loginBtn = (Button)d.FindName("LoginBtn"), refreshBtn = (Button)d.FindName("RefreshBtn");
+            Action<string> fail = delegate(string m) { ok.Visibility = Visibility.Collapsed; err.Text = m; err.Visibility = Visibility.Visible; };
+            Action<string> good = delegate(string m) { err.Visibility = Visibility.Collapsed; ok.Text = m; ok.Visibility = Visibility.Visible; };
+            Action show = delegate
             {
-                ((FrameworkElement)d.FindName("CurBox")).Visibility = Visibility.Visible;
-                ((TextBlock)d.FindName("CurTitle")).Text = (lic.IsPro ? "Pro activ — " : "Licență expirată — ") + lic.Name;
-                ((TextBlock)d.FindName("CurSub")).Text = (lic.Email.Length > 0 ? lic.Email + " · " : "") + (lic.IsPro ? "valabilă până la " + lic.ExpiresText : "a expirat pe " + lic.ExpiresText) + "\nFișier: " + lic.SourcePath;
-                if (!lic.IsPro) { ((Border)d.FindName("CurBox")).Background = B("#2A0E0E"); ((TextBlock)d.FindName("CurTitle")).Foreground = B("#F87171"); }
-                remove.Visibility = Visibility.Visible;
-            }
-            Action<string> fail = delegate(string m) { err.Text = m; err.Visibility = Visibility.Visible; };
+                Border box = (Border)d.FindName("AccBox");
+                TextBlock title = (TextBlock)d.FindName("AccTitle"), sub = (TextBlock)d.FindName("AccSub");
+                box.Visibility = acct.LoggedIn ? Visibility.Visible : Visibility.Collapsed;
+                ((FrameworkElement)d.FindName("LoginPanel")).Visibility = acct.LoggedIn ? Visibility.Collapsed : Visibility.Visible;
+                if (acct.LoggedIn)
+                {
+                    if (acct.IsPremium) { title.Text = "Premium activ — " + acct.DisplayName; sub.Text = acct.Email + " · până la " + acct.UntilText; box.Background = B("#0B2A1F"); title.Foreground = B("#4ADE80"); }
+                    else
+                    {
+                        title.Text = "Conectat: " + acct.DisplayName;
+                        sub.Text = acct.Email + (acct.HasPaid && acct.OfflineTooLong ? " · Premium plătit până la " + acct.UntilText + ", dar nu l-am mai putut verifica de 7 zile. Conectează-te la internet și apasă „Verifică din nou”."
+                            : acct.PremiumUntil > 0 ? " · Premium a expirat pe " + acct.UntilText + ". Apasă „Cumpără Premium” pentru prelungire."
+                            : " · contul nu are Premium. Apasă „Cumpără Premium”; după confirmarea plății apasă „Verifică din nou”.");
+                        box.Background = B("#1E293B"); title.Foreground = B("#E6EAF2");
+                    }
+                    sub.Foreground = B("#C7CFDF");
+                }
+                bool hasKey = lic != null && lic.Valid;
+                ((FrameworkElement)d.FindName("CurBox")).Visibility = hasKey ? Visibility.Visible : Visibility.Collapsed;
+                ((FrameworkElement)d.FindName("RemoveBtn")).Visibility = hasKey ? Visibility.Visible : Visibility.Collapsed;
+                if (hasKey) ((TextBlock)d.FindName("CurText")).Text = (lic.IsPro ? "Cheie activă — " : "Cheie expirată — ") + lic.Name + " · " + (lic.IsPro ? "valabilă până la " : "a expirat pe ") + lic.ExpiresText;
+                if (hasKey) ((Expander)d.FindName("KeyExp")).IsExpanded = true;
+            };
+            show();
+
+            loginBtn.Click += delegate
+            {
+                if (email.Text.Trim().Length < 3 || pass.Password.Length == 0) { fail("Scrie adresa de e-mail și parola contului."); return; }
+                loginBtn.IsEnabled = false; d.Cursor = Cursors.Wait;
+                string em = email.Text.Trim(), pw = pass.Password;
+                System.Threading.Thread th = new System.Threading.Thread(delegate()
+                {
+                    Account a;
+                    string e = Cont.Login(em, pw, out a);
+                    d.Dispatcher.BeginInvoke(new Action(delegate
+                    {
+                        loginBtn.IsEnabled = true; d.Cursor = null;
+                        if (e != null) { fail(e); return; }
+                        acct = a; pass.Clear();
+                        show(); UpdateLicenseUi();
+                        if (acct.IsPremium) good("Premium e activ. Poți porni teste nelimitate.");
+                        else good("Te-ai conectat. Contul nu are încă Premium.");
+                    }));
+                });
+                th.IsBackground = true; th.Start();
+            };
+            refreshBtn.Click += delegate
+            {
+                refreshBtn.IsEnabled = false; d.Cursor = Cursors.Wait;
+                Account a = acct;
+                System.Threading.Thread th = new System.Threading.Thread(delegate()
+                {
+                    string e = Cont.Refresh(a);
+                    d.Dispatcher.BeginInvoke(new Action(delegate
+                    {
+                        refreshBtn.IsEnabled = true; d.Cursor = null;
+                        if (!a.LoggedIn) acct = new Account();
+                        show(); UpdateLicenseUi();
+                        if (e != null) fail(e); else good(acct.IsPremium ? "Premium e activ până la " + acct.UntilText + "." : "Contul nu are Premium activ.");
+                    }));
+                });
+                th.IsBackground = true; th.Start();
+            };
+            ((Button)d.FindName("LogoutBtn")).Click += delegate
+            {
+                Cont.Logout(acct);
+                acct = new Account();
+                show(); UpdateLicenseUi();
+                good("Ai ieșit din cont.");
+            };
+            ((Button)d.FindName("SignupBtn")).Click += delegate { OpenSite("/cont/nou"); };
+            ((Button)d.FindName("BuyBtn")).Click += delegate { OpenSite(acct.LoggedIn ? "/cont" : "/premium"); };
+
+            // cheie de licenta (emisa din Generator Licente)
             ((Button)d.FindName("FileBtn")).Click += delegate
             {
                 Microsoft.Win32.OpenFileDialog o = new Microsoft.Win32.OpenFileDialog();
                 o.Filter = "Licență Wi-Fi Stabil (*.wfs)|*.wfs|Toate fișierele|*.*";
                 if (o.ShowDialog(d) == true) { try { key.Text = File.ReadAllText(o.FileName).Trim(); } catch (Exception ex) { fail(ex.Message); } }
             };
-            ((Button)d.FindName("ScanBtn")).Click += delegate
-            {
-                License f = Licensing.FindOnRemovable();
-                if (f == null) { fail("Nu am găsit o licență Pro validă pe stick-urile conectate. Pune stick-ul cu licența și încearcă din nou, sau lipește cheia de mai sus."); return; }
-                key.Text = f.Raw;
-                err.Visibility = Visibility.Collapsed;
-                ((TextBlock)d.FindName("ScanInfo")).Text = "Găsită pe " + f.SourcePath + " — " + f.Name + ", valabilă până la " + f.ExpiresText + ". Apasă „Activează”.";
-            };
-            ((Button)d.FindName("OkBtn")).Click += delegate
+            ((Button)d.FindName("KeyBtn")).Click += delegate
             {
                 License l = Licensing.Parse(key.Text);
                 if (!l.Valid) { fail(l.Error); return; }
-                if (l.Expired) { fail(l.Error + " Cere o cheie nouă pentru reînnoire."); return; }
-                try { Licensing.Save(l, stick.IsChecked == true); }
-                catch (Exception ex)
-                {
-                    if (stick.IsChecked == true) fail("Nu pot scrie lângă aplicație (" + ex.Message + "). Debifează opțiunea pentru stick ca să o salvez doar pe acest PC.");
-                    else fail("Nu pot salva licența: " + ex.Message);
-                    return;
-                }
-                lic = l;
-                d.DialogResult = true;
+                if (l.Expired) { fail(l.Error); return; }
+                try { Licensing.Save(l, Licensing.CanWriteExeDir); }
+                catch (Exception ex) { fail("Nu pot salva licența: " + ex.Message); return; }
+                lic = l; key.Clear();
+                show(); UpdateLicenseUi();
+                good("Cheia e activă pentru " + l.Name + ", până la " + l.ExpiresText + ".");
             };
-            remove.Click += delegate
+            ((Button)d.FindName("RemoveBtn")).Click += delegate
             {
-                if (MessageBox.Show(d, "Elimin licența de pe acest calculator / stick?", "Wi-Fi Stabil", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                if (MessageBox.Show(d, "Elimin cheia de licență de pe acest calculator?", "Wi-Fi Stabil", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                 Licensing.Remove();
                 lic = null;
-                d.DialogResult = true;
+                show(); UpdateLicenseUi();
             };
-            ((Button)d.FindName("CancelBtn")).Click += delegate { d.DialogResult = false; };
-            ((Button)d.FindName("BuyBtn")).Click += delegate
-            {
-                string subj = "Licenta Wi-Fi Stabil Pro";
-                string body = "Buna ziua,\n\nDoresc o oferta pentru abonamentul anual Wi-Fi Stabil Pro.\n\nNume / firma:\nTelefon:\n\nMultumesc!";
-                try { System.Diagnostics.Process.Start("mailto:" + SalesEmail + "?subject=" + Uri.EscapeDataString(subj) + "&body=" + Uri.EscapeDataString(body)); }
-                catch (Exception) { Clipboard.SetText(SalesEmail); MessageBox.Show(d, "Scrie-ne la " + SalesEmail + " (adresa a fost copiată).", "Wi-Fi Stabil"); }
-            };
-            if (d.ShowDialog() == true)
-            {
-                UpdateLicenseUi();
-                if (Pro) MessageBox.Show(win, "Wi-Fi Stabil Pro e activ pentru " + lic.Name + ".\nValabil până la " + lic.ExpiresText + ".\n\nPoți porni teste nelimitate și salva rapoarte.", "Wi-Fi Stabil", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
+            ((Button)d.FindName("CloseBtn")).Click += delegate { d.Close(); };
+            d.ShowDialog();
+            UpdateLicenseUi();
         }
 
         // ------------------------------------------------------------ captura (CI / Microsoft Store): --captura=fisier.png --marime=1920x1080 [--demo]

@@ -1,4 +1,4 @@
-// Wi-Fi Stabil - Info PC Electric
+// Wi-Fi Stabil - Dsecure (DigitalSecureIt)
 // Motorul de masurare: la fiecare secunda citeste placa Wi-Fi (API-ul WLAN din Windows), da ping la router si la internet
 // si grupeaza esecurile in intreruperi. Ruleaza pe un fir separat; interfata citeste instantanee (Snapshot).
 using System;
@@ -12,7 +12,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace InfoPcWifi
+namespace DsecureWifi
 {
     // stare: 0 OK, 1 internet cazut, 2 routerul nu raspunde, 3 Wi-Fi (placa) deconectat
     public class Sample
@@ -371,10 +371,10 @@ namespace InfoPcWifi
                 else { if (cur != null) { cur.End = now; incidents.Add(cur); cur = null; } nOk++; }
                 if (!roamed && f >= 0.58) { roamed = true; roam++; AddEvent(now, "S-a schimbat punctul de acces (AP): a4:2b:b0:11:22:33 → a4:2b:b0:11:22:34, canal 6"); }
             }
-            ssids["InfoPC_5G"] = true;
+            ssids["Dsecure_5G"] = true;
             LastTime = DateTime.Now;
             WifiInfo w = new WifiInfo();
-            w.Found = true; w.Connected = true; w.Ssid = "InfoPC_5G"; w.Bssid = "a4:2b:b0:11:22:34"; w.Signal = 74; w.Rssi = -61;
+            w.Found = true; w.Connected = true; w.Ssid = "Dsecure_5G"; w.Bssid = "a4:2b:b0:11:22:34"; w.Signal = 74; w.Rssi = -61;
             w.Channel = 36; w.Band = "5 GHz"; w.Phy = "Wi-Fi 6"; w.RxMbps = 866; w.TxMbps = 866; w.Adapter = "Intel(R) Wi-Fi 6 AX201 160MHz";
             Wifi = w; Gateway = "192.168.1.1"; GwMs = 3; NetMs = 19; State = 0; AdapterName = w.Adapter;
             Finished = true;

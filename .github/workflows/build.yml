@@ -40,6 +40,9 @@ jobs:
       - name: Pachete MSIX pentru Microsoft Store + test instalare
         shell: powershell
         run: ./tests/msix.ps1
+      - name: Test server Wi-Fi Stabil (site, conturi, comenzi, Premium)
+        shell: powershell
+        run: $env:PYTHONUTF8 = "1"; python wifiserver/tests/test_wifi.py
       - name: Wi-Fi Stabil (teste, capturi, pachet MSIX)
         shell: powershell
         run: ./tests/wifi.ps1
@@ -57,7 +60,7 @@ jobs:
           name: capturi
           path: shots/*
       - name: Publicare pe ramura build si in Release
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/wifi-stabil'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/wifi-stabil')
         shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}

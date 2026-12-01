@@ -42,17 +42,18 @@ namespace InfoPcDisk
         public static string FileName = "licenta.spc";
         public static string Prefix = "SPC1.";
         public static string AppFolder = "SanatatePC";
+        public static string VendorFolder = "InfoPC";   // pastrat la Sanatate PC pentru licentele deja emise
         public static byte KeyVersion = 1;
         static readonly DateTime Epoch = new DateTime(2024, 1, 1);
 
         public static void UseWifiStabil()
         {
-            FileName = "licenta.wfs"; Prefix = "WFS1."; AppFolder = "WiFiStabil"; KeyVersion = 2;
+            FileName = "licenta.wfs"; Prefix = "WFS1."; AppFolder = "WiFiStabil"; VendorFolder = "Dsecure"; KeyVersion = 2;
         }
 
         public static void UseSanatatePC()
         {
-            FileName = "licenta.spc"; Prefix = "SPC1."; AppFolder = "SanatatePC"; KeyVersion = 1;
+            FileName = "licenta.spc"; Prefix = "SPC1."; AppFolder = "SanatatePC"; VendorFolder = "InfoPC"; KeyVersion = 1;
         }
 
         public static string ExeDir
@@ -62,7 +63,7 @@ namespace InfoPcDisk
 
         public static string AppDataDir
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "InfoPC", AppFolder); }
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), VendorFolder, AppFolder); }
         }
 
         // aplicatia e instalata (Program Files / Microsoft Store), nu portabila?

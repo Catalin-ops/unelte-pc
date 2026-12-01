@@ -98,7 +98,7 @@ footer{margin-top:26px;color:var(--mut);font-size:12px;text-align:center}
     <div id="wlT"></div>
   </section>
 
-  <footer id="foot">Generat de Wi-Fi Stabil · Info PC Electric</footer>
+  <footer id="foot">Generat de Wi-Fi Stabil · Dsecure · wifi.dsecure.ro</footer>
 </div>
 
 <script>
@@ -116,7 +116,7 @@ const fmt=(x,d=0)=>x==null?'—':x.toLocaleString('ro-RO',{minimumFractionDigits
 function pct(a,p){if(!a.length)return null;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(p*b.length))];}
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 
-if(D.lic)$('foot').textContent='Generat de Wi-Fi Stabil Pro · licențiat pentru '+D.lic;
+if(D.lic)$('foot').textContent='Generat de Wi-Fi Stabil Premium · '+D.lic+' · wifi.dsecure.ro';
 // ---------- statistici
 let ok=0,sig=[],lat=[],gwl=[];
 for(const s of S){if(s[1]===0)ok++;if(s[2]>=0)sig.push(s[2]);if(s[4]>=0)lat.push(s[4]);if(s[3]>=0)gwl.push(s[3]);}

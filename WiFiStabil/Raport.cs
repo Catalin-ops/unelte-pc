@@ -7,7 +7,7 @@ using System.IO;
 using System.Reflection;
 using System.Text;
 
-namespace InfoPcWifi
+namespace DsecureWifi
 {
     public static class Report
     {
