@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test viteză internet gratuit — Dsecure</title>
+<meta name="description" content="Testează gratuit, fără înregistrare, viteza internetului: download, upload, ping, jitter și providerul tău. Oferit de Dsecure.">
+<meta property="og:title" content="Test viteză internet gratuit — Dsecure">
+<meta property="og:description" content="Download, upload, ping și providerul tău, în 30 de secunde. Fără înregistrare.">
+<meta name="theme-color" content="#0a0f1a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Cpath d='M14 44a18 18 0 1 1 36 0' stroke='%23fff' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M32 44l11-13' stroke='%23041219' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0a0f1a;--panel:#111827;--panel2:#172033;--line:#24304a;--ink:#e8eef7;--mut:#8d9ab0;--down:#38bdf8;--up:#a78bfa;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--acc:#22d3ee}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:12px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.logo i{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--acc),#2563eb);display:grid;place-items:center;font-style:normal;color:#03121b;font-size:17px}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:14px}
+header nav a{color:var(--mut);text-decoration:none}header nav a:hover{color:var(--ink)}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:28px 0 6px;text-wrap:balance}
+.lead{color:var(--mut);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.card h2{margin:0 0 12px;font-size:15px;color:var(--mut);font-weight:600}
+.hero{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.gauge{position:relative;width:100%;max-width:330px;aspect-ratio:310/270;margin:0 auto}
+.gauge svg{position:absolute;inset:0;width:100%;height:100%}
+.gval{position:absolute;left:0;right:0;top:38%;text-align:center}
+.gval b{display:block;font-size:clamp(38px,9vw,50px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.gval span{color:var(--mut);font-size:14px}
+.phase{position:absolute;left:0;right:0;bottom:2%;text-align:center;color:var(--mut);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile .k{color:var(--mut);font-size:13px;display:flex;align-items:center;gap:6px}
+.tile .v{font-size:clamp(24px,4vw,30px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .v small{font-size:13px;color:var(--mut);font-weight:500;margin-left:3px}
+.tile .s{color:var(--mut);font-size:13px;min-height:19px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.bar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:16px 0 14px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--down),var(--up));transition:width .25s}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:600 15px inherit;font-family:inherit;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:0 18px;min-height:44px;cursor:pointer}
+button:hover{filter:brightness(1.15)}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default;filter:none}
+.go{background:linear-gradient(135deg,var(--acc),#2563eb);color:#03121b;border:0;font-size:17px;padding:0 38px;min-height:52px}
+.stop{background:#3b1d22;color:#fecaca;border-color:#5b2a31}
+.msg{margin-top:10px;font-size:14px;color:var(--warn);min-height:21px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:16px}
+.c5{grid-column:span 5}.c7{grid-column:span 7}.c6{grid-column:span 6}.c12{grid-column:span 12}
+@media(max-width:820px){.c5,.c7,.c6{grid-column:span 12}}
+dl{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:8px 12px;margin:0}
+dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.isp{font-size:24px;font-weight:700;margin-bottom:10px;overflow-wrap:anywhere}
+.fig{position:relative;height:200px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-top:8px;flex-wrap:wrap}
+.uses{display:flex;gap:8px;flex-wrap:wrap}
+.uses span{font-size:13px;padding:5px 11px;border-radius:20px;background:var(--panel2);border:1px solid var(--line)}
+.uses span.no{opacity:.4;text-decoration:line-through}
+ul.tips{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+ul.tips li{padding:9px 12px;border-radius:8px;background:var(--panel2);border-left:3px solid var(--ok);font-size:15px}
+ul.tips li.w{border-color:var(--warn)}ul.tips li.b{border-color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:13px}
+.scroll{overflow-x:auto}
+.cta{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(120deg,#0f2a3d,#14213d);border-color:#1f4460}
+.cta b{font-size:19px}.cta p{margin:4px 0 0;color:#b6c4d6}
+.cta a.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:10px;background:var(--acc);color:#03121b;font-weight:700;text-decoration:none}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}
+.dl b{font-size:19px}.dl p{margin:6px 0 0}.small{font-size:13px}
+.dl a.btn,.cta a.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:10px;background:var(--acc);color:#03121b;font-weight:700;text-decoration:none;white-space:nowrap}
+@media(max-width:700px){.dl{grid-template-columns:minmax(0,1fr)}.dlicon{display:none}}
+footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
+.muted{color:var(--mut)}
+.shared{display:none;margin-bottom:14px;border-color:#1f4460}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="https://dsecure.ro/"><i>D</i>Dsecure</a>
+  <nav><a href="https://dsecure.ro/">dsecure.ro</a></nav>
+</div></header>
+
+<main class="wrap">
+  <h1>Test viteză internet</h1>
+  <p class="lead">Gratuit, fără înregistrare. Afli în 30 de secunde viteza de download și upload, ping-ul și cine îți furnizează internetul.</p>
+
+  <div class="card shared" id="shared"></div>
+
+  <section class="card">
+    <div class="hero">
+      <div class="gauge">
+        <svg viewBox="0 0 310 270" id="gsvg" aria-hidden="true"></svg>
+        <div class="gval"><b id="gnum">0</b><span>Mbps</span></div>
+        <div class="phase" id="phase">Apasă „Pornește testul”</div>
+      </div>
+      <div>
+        <div class="tiles">
+          <div class="tile"><div class="k"><span class="dot" style="background:var(--down)"></span>Download</div><div class="v" id="tDown">–<small>Mbps</small></div><div class="s" id="sDown"></div></div>
+          <div class="tile"><div class="k"><span class="dot" style="background:var(--up)"></span>Upload</div><div class="v" id="tUp">–<small>Mbps</small></div><div class="s" id="sUp"></div></div>
+          <div class="tile"><div class="k">Ping</div><div class="v" id="tPing">–<small>ms</small></div><div class="s" id="sPing"></div></div>
+          <div class="tile"><div class="k">Jitter</div><div class="v" id="tJit">–<small>ms</small></div><div class="s">variația ping-ului</div></div>
+          <div class="tile"><div class="k">Ping la descărcare</div><div class="v" id="tLd">–<small>ms</small></div><div class="s">când rețeaua e ocupată</div></div>
+          <div class="tile"><div class="k">Ping la încărcare</div><div class="v" id="tLu">–<small>ms</small></div><div class="s">când trimiți date</div></div>
+        </div>
+        <div class="bar"><i id="prog"></i></div>
+        <div class="actions">
+          <button class="go" id="startBtn">Pornește testul</button>
+          <button id="shareBtn" disabled>Copiază rezultatul</button>
+        </div>
+        <div class="msg" id="msg" role="status"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card c5">
+      <h2>Providerul tău</h2>
+      <div class="isp" id="ispName">Se identifică…</div>
+      <dl id="ispKV"></dl>
+    </section>
+    <section class="card c7">
+      <h2>Grafic viteză</h2>
+      <div class="fig"><canvas id="chart"></canvas></div>
+      <div class="legend"><span><span class="dot" style="background:var(--down)"></span> Download</span><span><span class="dot" style="background:var(--up)"></span> Upload</span><span id="chartInfo"></span></div>
+    </section>
+    <section class="card c6">
+      <h2>Ce poți face cu această conexiune</h2>
+      <div class="uses" id="uses"><span class="muted" style="border:0;background:none;padding:0">Rulează testul ca să afli.</span></div>
+      <ul class="tips" id="tips"></ul>
+    </section>
+    <section class="card c6">
+      <h2>Dispozitivul tău</h2>
+      <dl id="devKV"></dl>
+    </section>
+    <section class="card c12">
+      <h2>Testele tale anterioare <span class="muted" style="font-weight:400">(salvate doar în acest browser)</span></h2>
+      <div id="hist" class="scroll"></div>
+    </section>
+    <section class="card c12 dl">
+      <div class="dlicon" aria-hidden="true"><svg viewBox="0 0 64 64" width="56" height="56"><rect width="64" height="64" rx="14" fill="#22d3ee"/><path d="M14 44a18 18 0 1 1 36 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M32 44l11-13" stroke="#041219" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="44" r="4.5" fill="#041219"/></svg></div>
+      <div class="dltxt"><b>Aplicația pentru Windows — gratuită</b>
+        <p>Pe calculator vezi tot ce browserul nu are voie să citească: semnalul Wi-Fi în % și dBm, canalul, banda 2,4/5 GHz, standardul Wi-Fi, viteza plăcii de rețea, routerul, DNS-ul, pierderile de pachete până la router și spre internet, plus diagnostic automat și raport PDF.</p>
+        <p class="muted small">Windows 10/11 · un singur fișier, fără instalare, fără drepturi de administrator. La prima pornire Windows poate afișa „Windows a protejat PC-ul” → <i>Mai multe informații</i> → <i>Rulează oricum</i>.</p></div>
+      <a class="btn" id="dlBtn" href="https://github.com/Catalin-ops/unelte-pc/releases/download/ultima-versiune/TestVitezaInternet.exe">Descarcă pentru Windows</a>
+    </section>
+    <section class="card c12 cta">
+      <div><b>Internet lent sau Wi-Fi care pică?</b>
+        <p>Dsecure verifică rețeaua la tine acasă sau la firmă: Wi-Fi, cablare, routere, camere de supraveghere și soluții IT.</p></div>
+      <a class="btn" href="https://dsecure.ro/">Contactează Dsecure</a>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap">
+  Testul măsoară conexiunea dintre dispozitivul tău și serverele Cloudflare cele mai apropiate (de obicei București). Rezultatul depinde și de Wi-Fi, de alte dispozitive care folosesc internetul în același timp și de browser. Nu cerem înregistrare, nu folosim cookie-uri și nu păstrăm rezultatele pe server.
+  <br>© <span id="yr"></span> Dsecure · <a href="https://dsecure.ro/">dsecure.ro</a>
+</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (v, d=1) => (v == null || !isFinite(v) || v < 0) ? '–' : Number(v).toLocaleString('ro-RO', {minimumFractionDigits:d, maximumFractionDigits:d});
+const mbps = v => v == null || !(v > 0) ? '–' : num(v, v >= 100 ? 0 : 1);
+const ms = v => v == null || !(v > 0) ? '–' : num(v, v < 10 ? 1 : 0);
+const sleep = t => new Promise(r => setTimeout(r, t));
+$('yr').textContent = new Date().getFullYear();
+
+const CF = 'https://speed.cloudflare.com';
+const LOCAL = { down: 'down.php?bytes=', up: 'up.php', ping: 'ping.php' };
+const COLO = {OTP:'București',BUD:'Budapesta',SOF:'Sofia',KIV:'Chișinău',VIE:'Viena',FRA:'Frankfurt',WAW:'Varșovia',PRG:'Praga',AMS:'Amsterdam',LHR:'Londra',CDG:'Paris',MXP:'Milano',BEG:'Belgrad',IST:'Istanbul',ATH:'Atena',ZAG:'Zagreb',MUC:'München',DUS:'Düsseldorf',HAM:'Hamburg',BTS:'Bratislava',KBP:'Kiev',ZRH:'Zürich',MAD:'Madrid',ARN:'Stockholm'};
+
+let provider = {}, server = 'cf', running = false, abort = null, last = null;
+let downS = [], upS = [];
+
+// ---------- indicator ----------
+const STEPS = [0,5,10,25,50,100,250,500,1000], A0 = 135, SW = 270, CX = 155, CY = 150, R = 118;
+const frac = v => { if (v <= 0) return 0; for (let i = 1; i < STEPS.length; i++) if (v <= STEPS[i]) return (i-1 + (v-STEPS[i-1])/(STEPS[i]-STEPS[i-1]))/(STEPS.length-1); return 1; };
+const pt = (a, r) => [CX + r*Math.cos(a*Math.PI/180), CY + r*Math.sin(a*Math.PI/180)];
+const arc = (a1, a2, r) => { const [x1,y1]=pt(a1,r),[x2,y2]=pt(a2,r); return `M${x1} ${y1} A${r} ${r} 0 ${a2-a1>180?1:0} 1 ${x2} ${y2}`; };
+function gauge(v, col='#38bdf8'){
+  let s = `<path d="${arc(A0,A0+SW,R)}" stroke="#24304a" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+  if (v > 0) s += `<path d="${arc(A0, A0+SW*Math.max(frac(v),.002), R)}" stroke="${col}" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+  STEPS.forEach((n,i) => { const [x,y] = pt(A0+SW*i/(STEPS.length-1), R-30); s += `<text x="${x}" y="${y+4}" fill="#8d9ab0" font-size="12" text-anchor="middle">${n}</text>`; });
+  $('gsvg').innerHTML = s; $('gnum').textContent = v > 0 ? mbps(v) : '0';
+}
+gauge(0);
+
+// ---------- grafic ----------
+const cv = $('chart');
+function chart(){
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  cv.width = w*dpr; cv.height = h*dpr; const g = cv.getContext('2d'); g.scale(dpr,dpr);
+  const max = Math.max(10, ...downS.map(p=>p.v), ...upS.map(p=>p.v))*1.12, T = 10, L = 44, B = 22, W = w-L-6, H = h-B-6;
+  g.font = '12px system-ui'; g.fillStyle = '#8d9ab0'; g.strokeStyle = '#24304a';
+  for (let i = 0; i <= 4; i++){ const y = 6+H-H*i/4; g.beginPath(); g.moveTo(L,y); g.lineTo(L+W,y); g.stroke(); g.fillText(mbps(max*i/4).replace('–','0'), 2, y+4); }
+  for (let s = 0; s <= T; s += 2) g.fillText(s+'s', L+W*s/T-6, h-4);
+  const line = (p, c) => { if (p.length < 2) return; g.beginPath(); p.forEach((q,i)=>{const x=L+W*Math.min(q.t,T)/T,y=6+H-H*q.v/max; i?g.lineTo(x,y):g.moveTo(x,y);}); g.strokeStyle=c; g.lineWidth=2.2; g.stroke();
+    g.lineTo(L+W*Math.min(p[p.length-1].t,T)/T,6+H); g.lineTo(L+W*p[0].t/T,6+H); g.closePath(); g.globalAlpha=.12; g.fillStyle=c; g.fill(); g.globalAlpha=1; };
+  line(downS,'#38bdf8'); line(upS,'#a78bfa');
+}
+const ro = new ResizeObserver(chart); ro.observe(cv);
+
+// ---------- provider ----------
+async function getJSON(u, t=5000){ const c = new AbortController(); const k = setTimeout(()=>c.abort(), t); try { const r = await fetch(u, {cache:'no-store', signal:c.signal}); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(k); } }
+async function loadProvider(){
+  let p = {};
+  try { const m = await getJSON(CF + '/meta'); const c = m.colo; p = {isp:m.asOrganization, asn:m.asn ? 'AS'+m.asn : '', ip:m.clientIp, city:m.city, region:m.region, country:m.country, colo: c && typeof c === 'object' ? c.iata : c, coloCity: c && typeof c === 'object' ? c.city : ''}; } catch(e){}
+  if (!p.isp) { try { const m = await getJSON('info.php'); if (m.isp || m.ip) p = Object.assign({}, m, {colo:p.colo}); } catch(e){} }
+  if (!p.isp) { try { const m = await getJSON('https://ipinfo.io/json'); const [a, ...rest] = String(m.org||'').split(' '); p = Object.assign(p, {isp: /^AS\d+$/.test(a) ? rest.join(' ') : m.org, asn: /^AS\d+$/.test(a) ? a : '', ip: m.ip, city: m.city, region: m.region, country: m.country}); } catch(e){} }
+  if (!p.colo) { try { const t = await (await fetch(CF + '/cdn-cgi/trace', {cache:'no-store'})).text(); p.colo = (t.match(/colo=(\w+)/)||[])[1]; } catch(e){} }
+  if (p.asn === 'AS8708' && !/digi/i.test(p.isp||'')) p.isp = 'Digi (' + p.isp + ')';
+  provider = p; renderProvider();
+}
+function renderProvider(){
+  const p = provider;
+  $('ispName').textContent = p.isp || (p.ip ? 'Necunoscut' : 'Nu s-a putut identifica');
+  const srv = server === 'local' ? 'dsecure.ro (server de rezervă)' : p.colo ? 'Cloudflare ' + p.colo + ((COLO[p.colo] || p.coloCity) ? ' — ' + (COLO[p.colo] || p.coloCity) : '') : 'Cloudflare';
+  const rows = [['IP public', p.ip], ['Tip IP', p.ip ? (String(p.ip).includes(':') ? 'IPv6' : 'IPv4') : ''], ['ASN', p.asn], ['Locație aproximativă', [p.city, p.region, p.country].filter(Boolean).join(', ')], ['Server de test', srv]];
+  $('ispKV').innerHTML = rows.filter(r => r[1]).map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('');
+}
+
+// ---------- dispozitiv ----------
+function renderDevice(){
+  const n = navigator, c = n.connection || {}, ua = n.userAgent;
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS / iPadOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+  const typ = {wifi:'Wi-Fi', cellular:'Date mobile', ethernet:'Cablu (Ethernet)', none:'Fără conexiune', bluetooth:'Bluetooth', wimax:'WiMAX'}[c.type];
+  const rows = [['Conexiune', typ], ['Sistem', os], ['Browser', br], ['Ecran', `${screen.width}×${screen.height}`], ['Economisire date', c.saveData ? 'Activă' : '']];
+  $('devKV').innerHTML = rows.filter(r => r[1]).map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('') +
+    `<dt>Detalii rețea</dt><dd class="muted">Semnalul Wi-Fi, canalul și routerul nu pot fi citite din browser. Pe Windows le vezi cu aplicația gratuită de mai jos.</dd>`;
+}
+
+// ---------- măsurători ----------
+const url = (kind, n) => server === 'local' ? (kind === 'down' ? LOCAL.down + n : kind === 'up' ? LOCAL.up : LOCAL.ping) + (kind === 'up' ? '?' : '&') + 'r=' + Math.random()
+  : kind === 'down' ? `${CF}/__down?bytes=${n}&r=${Math.random()}` : kind === 'up' ? `${CF}/__up` : `${CF}/__down?bytes=0&r=${Math.random()}`;
+
+async function pingOnce(signal){
+  const u = url('ping'), t0 = performance.now();
+  const r = await fetch(u, {cache:'no-store', signal}); await r.arrayBuffer();
+  let d = performance.now() - t0;
+  const e = performance.getEntriesByName(u).pop();
+  if (e && e.responseStart > 0 && e.requestStart > 0) d = e.responseStart - e.requestStart; // fără timpul de procesare din browser
+  return d;
+}
+function stats(a){
+  if (!a.length) return {avg:-1, jit:-1};
+  const s = [...a].sort((x,y)=>x-y), keep = s.slice(0, Math.max(1, Math.ceil(s.length*0.8))); // ignorăm vârfurile întâmplătoare
+  const avg = keep.reduce((x,y)=>x+y,0)/keep.length;
+  let j = 0; for (let i = 1; i < a.length; i++) j += Math.abs(a[i]-a[i-1]);
+  return {avg, jit: a.length > 1 ? j/(a.length-1) : 0};
+}
+async function measurePing(signal, n=16){
+  const r = [];
+  for (let i = 0; i <= n && !signal.aborted; i++) { try { const d = await pingOnce(signal); if (i) r.push(d); } catch(e){ if (signal.aborted) break; } }
+  return r;
+}
+
+let randBlob = null;
+function blob(){ if (randBlob) return randBlob; const b = new Uint8Array(4<<20); for (let i = 0; i < b.length; i += 65536) crypto.getRandomValues(b.subarray(i, i+65536)); return randBlob = new Blob([b,b]); } // 8 MB
+
+async function transfer(kind, parent, onSample, dur=10000, streams = kind === 'down' ? 5 : 4){
+  const ctl = new AbortController(), sig = ctl.signal; parent.addEventListener('abort', () => ctl.abort());
+  let total = 0, errs = 0; const t0 = performance.now(), warm = 2000;
+  const xhrs = new Set();
+  const worker = async (id) => {
+    await sleep(id*80);
+    while (!sig.aborted) {
+      try {
+        if (kind === 'down') {
+          const r = await fetch(url('down', server === 'local' ? 25e6 : 50e6), {cache:'no-store', signal:sig});
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const rd = r.body.getReader();
+          for (;;) { const {done, value} = await rd.read(); if (done) break; total += value.byteLength; }
+        } else {
+          await new Promise((res, rej) => {
+            const x = new XMLHttpRequest(); xhrs.add(x); let prev = 0;
+            x.upload.onprogress = e => { total += e.loaded - prev; prev = e.loaded; };
+            x.onload = () => { xhrs.delete(x); x.status < 400 ? res() : rej(new Error('HTTP ' + x.status)); };
+            x.onerror = x.onabort = () => { xhrs.delete(x); rej(new Error('rețea')); };
+            x.open('POST', url('up')); x.send(blob());
+          });
+        }
+      } catch(e) { if (sig.aborted) break; errs++; await sleep(400); }
+    }
+  };
+  const loaded = [];
+  const pinger = (async () => { await sleep(1500); while (!sig.aborted) { try { loaded.push(await pingOnce(sig)); } catch(e){} await sleep(450); } })();
+  const ws = Array.from({length: streams}, (_, i) => worker(i));
+  let win = [], warmB = -1, warmT = 0, peak = 0;
+  while (!sig.aborted) {
+    await sleep(200);
+    const now = performance.now(), el = now - t0;
+    win.push([now, total]); while (win.length > 2 && now - win[0][0] > 1000) win.shift();
+    const dt = (win[win.length-1][0] - win[0][0]) / 1000, inst = dt > 0 ? (win[win.length-1][1] - win[0][1]) * 8 / dt / 1e6 : 0;
+    if (warmB < 0 && el >= warm) { warmB = total; warmT = now; }
+    if (el >= warm) peak = Math.max(peak, inst);
+    onSample({t: el/1000, v: inst}, Math.min(1, el/dur));
+    if (el >= dur) break;
+  }
+  const end = performance.now(); const sp = warmB >= 0 && end - warmT > 500 ? (total - warmB) * 8 / ((end - warmT)/1000) / 1e6 : total * 8 / ((end - t0)/1000) / 1e6;
+  ctl.abort(); xhrs.forEach(x => x.abort()); await Promise.allSettled([...ws, pinger]);
+  return {mbps: sp, peak, mb: total/1e6, loaded: stats(loaded).avg, errs};
+}
+
+async function run(){
+  running = true; abort = new AbortController(); const sig = abort.signal;
+  setBtn(); downS = []; upS = []; chart(); $('msg').textContent = ''; $('shareBtn').disabled = true;
+  ['tDown','tUp'].forEach(i => $(i).innerHTML = '–<small>Mbps</small>'); ['tPing','tJit','tLd','tLu'].forEach(i => $(i).innerHTML = '–<small>ms</small>'); ['sDown','sUp','sPing','chartInfo'].forEach(i => $(i).textContent = '');
+  const prog = p => $('prog').style.width = (p*100).toFixed(1) + '%', phase = t => $('phase').textContent = t;
+  const res = {time: new Date().toISOString()};
+  try {
+    phase('Măsor ping-ul…'); prog(.02);
+    server = 'cf'; let pings = await measurePing(sig);
+    if (!pings.length && !sig.aborted) { server = 'local'; renderProvider(); pings = await measurePing(sig); }
+    if (sig.aborted) throw 'stop';
+    if (!pings.length) throw new Error('Nu am putut contacta niciun server de test. Verifică dacă ești conectat la internet.');
+    const p = stats(pings); res.ping = p.avg; res.jitter = p.jit;
+    $('tPing').innerHTML = ms(p.avg) + '<small>ms</small>'; $('tJit').innerHTML = num(p.jit,1) + '<small>ms</small>';
+    $('sPing').textContent = p.avg <= 20 ? 'excelent' : p.avg <= 50 ? 'bun' : p.avg <= 100 ? 'acceptabil' : 'ridicat';
+    prog(.08);
+
+    phase('Măsor download-ul…');
+    const d = await transfer('down', sig, (s, f) => { downS.push(s); gauge(s.v); $('tDown').innerHTML = mbps(s.v) + '<small>Mbps</small>'; chart(); prog(.08 + .46*f); });
+    if (sig.aborted) throw 'stop';
+    Object.assign(res, {down: d.mbps, downPeak: d.peak, downMB: d.mb, loadedDown: d.loaded});
+    $('tDown').innerHTML = mbps(d.mbps) + '<small>Mbps</small>'; $('sDown').textContent = d.mbps > 0 ? `vârf ${mbps(d.peak)} · ${num(d.mb,0)} MB` : '';
+    $('tLd').innerHTML = ms(d.loaded) + '<small>ms</small>';
+
+    phase('Măsor upload-ul…'); gauge(0, '#a78bfa');
+    const u = await transfer('up', sig, (s, f) => { upS.push(s); gauge(s.v, '#a78bfa'); $('tUp').innerHTML = mbps(s.v) + '<small>Mbps</small>'; chart(); prog(.54 + .46*f); });
+    if (sig.aborted) throw 'stop';
+    Object.assign(res, {up: u.mbps, upPeak: u.peak, upMB: u.mb, loadedUp: u.loaded});
+    $('tUp').innerHTML = mbps(u.mbps) + '<small>Mbps</small>'; $('sUp').textContent = u.mbps > 0 ? `vârf ${mbps(u.peak)} · ${num(u.mb,0)} MB` : '';
+    $('tLu').innerHTML = ms(u.loaded) + '<small>ms</small>';
+    if (!(d.mbps > 0) && !(u.mbps > 0)) throw new Error('Serverul de test nu a permis transferul. Încearcă din nou peste un minut.');
+
+    prog(1); gauge(res.down); phase('Test finalizat');
+    $('chartInfo').textContent = `${num(d.mb + u.mb, 0)} MB transferați`;
+    Object.assign(res, {isp: provider.isp || '', ip: provider.ip || '', server: server === 'local' ? 'dsecure.ro' : (provider.colo || 'Cloudflare')});
+    last = res; save(res); renderAdvice(res); renderHist(); $('shareBtn').disabled = false;
+  } catch(e) {
+    gauge(0); prog(0);
+    if (e === 'stop' || sig.aborted) phase('Test oprit'); else { phase('Test eșuat'); $('msg').textContent = e.message || String(e); }
+  } finally { running = false; setBtn(); }
+}
+function setBtn(){ const b = $('startBtn'); b.textContent = running ? 'Oprește' : (last ? 'Testează din nou' : 'Pornește testul'); b.className = running ? 'stop' : 'go'; }
+$('startBtn').onclick = () => running ? abort.abort() : run();
+
+// ---------- interpretare ----------
+function uses(r){
+  const d = r.down, u = r.up, p = r.ping > 0 ? r.ping : 999;
+  return [['Navigare, e-mail', d >= 3], ['Video HD', d >= 8], ['Video 4K', d >= 25], ['Apeluri video', d >= 4 && u >= 2 && p < 150],
+    ['Jocuri online', d >= 5 && p < 60 && r.jitter < 30], ['Lucru de acasă', d >= 25 && u >= 5], ['Camere de supraveghere în cloud', u >= 5], ['Familie cu multe dispozitive', d >= 100]];
+}
+function tips(r){
+  const t = [], add = (c, x) => t.push([c, x]);
+  const bloat = Math.max(r.loadedDown || 0, r.loadedUp || 0) - r.ping;
+  if (r.down > 0 && r.down < 10) add('b', 'Download foarte mic — paginile și video-urile se vor încărca greu.');
+  if (r.up > 0 && r.up < 2) add('w', 'Upload mic — trimiterea de fișiere și camerele video pot fi lente.');
+  if (r.ping > 60) add('w', `Ping ridicat (${ms(r.ping)} ms) — se simte la jocuri și apeluri video.`);
+  if (r.jitter > 30) add('w', `Ping instabil (jitter ${ms(r.jitter)} ms) — apelurile video pot sacada.`);
+  if (r.ping > 0 && bloat > 100) add('w', `Ping-ul crește mult când rețeaua e ocupată (+${num(bloat,0)} ms) — se simte lag când cineva descarcă. Se rezolvă din setările routerului (QoS / SQM).`);
+  if ((navigator.connection || {}).type === 'wifi' && r.down < 50) add('w', 'Ești pe Wi-Fi. Dacă te apropii de router sau folosești cablu, viteza poate fi mult mai mare.');
+  if (!t.length) add('ok', 'Conexiunea arată bine — nicio problemă detectată.');
+  else add('ok', 'Pentru o comparație corectă, repetă testul pe cablu sau lângă router, cu celelalte dispozitive oprite.');
+  return t;
+}
+function renderAdvice(r){
+  $('uses').innerHTML = uses(r).map(([x, ok]) => `<span class="${ok ? '' : 'no'}">${esc(x)}</span>`).join('');
+  $('tips').innerHTML = tips(r).map(([c, x]) => `<li class="${c === 'ok' ? '' : c}">${esc(x)}</li>`).join('');
+}
+
+// ---------- istoric local + partajare ----------
+const KEY = 'dsecure-viteza';
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+function save(r){ try { localStorage.setItem(KEY, JSON.stringify([r, ...load()].slice(0, 30))); } catch(e){} }
+function renderHist(){
+  const h = load();
+  if (!h.length) { $('hist').innerHTML = '<p class="muted" style="margin:0">Niciun test încă.</p>'; return; }
+  $('hist').innerHTML = `<table><thead><tr><th>Data</th><th>Download</th><th>Upload</th><th>Ping</th><th>Provider</th></tr></thead><tbody>` +
+    h.map(r => `<tr><td>${esc(new Date(r.time).toLocaleString('ro-RO', {dateStyle:'short', timeStyle:'short'}))}</td><td>${mbps(r.down)} Mbps</td><td>${mbps(r.up)} Mbps</td><td>${ms(r.ping)} ms</td><td>${esc(r.isp || '–')}</td></tr>`).join('') +
+    `</tbody></table><p style="margin:10px 0 0"><button id="clr">Șterge istoricul</button></p>`;
+  $('clr').onclick = () => { try { localStorage.removeItem(KEY); } catch(e){} renderHist(); };
+}
+function shareText(r){
+  const link = location.origin + location.pathname + '#r=' + [r.down, r.up, r.ping, r.jitter].map(v => Math.round((v||0)*10)).join('-');
+  return `Test viteză internet (${new Date(r.time).toLocaleString('ro-RO', {dateStyle:'short', timeStyle:'short'})})\nDownload: ${mbps(r.down)} Mbps\nUpload: ${mbps(r.up)} Mbps\nPing: ${ms(r.ping)} ms · Jitter: ${num(r.jitter,1)} ms\n${r.isp ? 'Provider: ' + r.isp + '\n' : ''}${link}`;
+}
+$('shareBtn').onclick = async () => {
+  if (!last) return; const t = shareText(last), b = $('shareBtn');
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copiat ✓'; }
+  catch(e) { $('msg').textContent = t; b.textContent = 'Selectează textul de mai jos'; }
+  setTimeout(() => b.textContent = 'Copiază rezultatul', 2500);
+};
+// rezultat primit prin link: #r=down-up-ping-jitter (în zecimi)
+const m = location.hash.match(/^#r=(\d+)-(\d+)-(\d+)-(\d+)$/);
+if (m) {
+  const [d, u, p, j] = m.slice(1).map(x => +x/10);
+  const s = $('shared'); s.style.display = 'block';
+  s.innerHTML = `<b>Rezultat primit:</b> download ${mbps(d)} Mbps · upload ${mbps(u)} Mbps · ping ${ms(p)} ms · jitter ${num(j,1)} ms. <span class="muted">Rulează și tu testul mai jos pentru comparație.</span>`;
+}
+
+renderDevice(); renderHist(); loadProvider();
+}
+</script>
+</body>
+</html>
