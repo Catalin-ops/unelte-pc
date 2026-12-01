@@ -212,7 +212,7 @@ const ro = new ResizeObserver(chart); ro.observe(cv);
 async function getJSON(u, t=5000){ const c = new AbortController(); const k = setTimeout(()=>c.abort(), t); try { const r = await fetch(u, {cache:'no-store', signal:c.signal}); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(k); } }
 async function loadProvider(){
   let p = {};
-  try { const m = await getJSON(CF + '/meta'); p = {isp:m.asOrganization, asn:m.asn ? 'AS'+m.asn : '', ip:m.clientIp, city:m.city, region:m.region, country:m.country, colo:m.colo}; } catch(e){}
+  try { const m = await getJSON(CF + '/meta'); const c = m.colo; p = {isp:m.asOrganization, asn:m.asn ? 'AS'+m.asn : '', ip:m.clientIp, city:m.city, region:m.region, country:m.country, colo: c && typeof c === 'object' ? c.iata : c, coloCity: c && typeof c === 'object' ? c.city : ''}; } catch(e){}
   if (!p.isp) { try { const m = await getJSON('info.php'); if (m.isp || m.ip) p = Object.assign({}, m, {colo:p.colo}); } catch(e){} }
   if (!p.isp) { try { const m = await getJSON('https://ipinfo.io/json'); const [a, ...rest] = String(m.org||'').split(' '); p = Object.assign(p, {isp: /^AS\d+$/.test(a) ? rest.join(' ') : m.org, asn: /^AS\d+$/.test(a) ? a : '', ip: m.ip, city: m.city, region: m.region, country: m.country}); } catch(e){} }
   if (!p.colo) { try { const t = await (await fetch(CF + '/cdn-cgi/trace', {cache:'no-store'})).text(); p.colo = (t.match(/colo=(\w+)/)||[])[1]; } catch(e){} }
@@ -222,7 +222,7 @@ async function loadProvider(){
 function renderProvider(){
   const p = provider;
   $('ispName').textContent = p.isp || (p.ip ? 'Necunoscut' : 'Nu s-a putut identifica');
-  const srv = server === 'local' ? 'dsecure.ro (server de rezervă)' : p.colo ? 'Cloudflare ' + p.colo + (COLO[p.colo] ? ' — ' + COLO[p.colo] : '') : 'Cloudflare';
+  const srv = server === 'local' ? 'dsecure.ro (server de rezervă)' : p.colo ? 'Cloudflare ' + p.colo + ((COLO[p.colo] || p.coloCity) ? ' — ' + (COLO[p.colo] || p.coloCity) : '') : 'Cloudflare';
   const rows = [['IP public', p.ip], ['Tip IP', p.ip ? (String(p.ip).includes(':') ? 'IPv6' : 'IPv4') : ''], ['ASN', p.asn], ['Locație aproximativă', [p.city, p.region, p.country].filter(Boolean).join(', ')], ['Server de test', srv]];
   $('ispKV').innerHTML = rows.filter(r => r[1]).map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('');
 }
@@ -266,7 +266,7 @@ async function measurePing(signal, n=16){
 let randBlob = null;
 function blob(){ if (randBlob) return randBlob; const b = new Uint8Array(4<<20); for (let i = 0; i < b.length; i += 65536) crypto.getRandomValues(b.subarray(i, i+65536)); return randBlob = new Blob([b,b]); } // 8 MB
 
-async function transfer(kind, parent, onSample, dur=10000, streams = kind === 'down' ? 6 : 4){
+async function transfer(kind, parent, onSample, dur=10000, streams = kind === 'down' ? 5 : 4){
   const ctl = new AbortController(), sig = ctl.signal; parent.addEventListener('abort', () => ctl.abort());
   let total = 0, errs = 0; const t0 = performance.now(), warm = 2000;
   const xhrs = new Set();
