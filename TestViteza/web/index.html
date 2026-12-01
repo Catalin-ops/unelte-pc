@@ -2,7 +2,7 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<title>Test Viteză Internet — Info PC Electric</title>
+<title>Test Viteză Internet — Dsecure</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -93,7 +93,7 @@ th{color:var(--mut);font-weight:600;font-size:12px}
 </head>
 <body>
 <header>
-  <div class="brand"><div class="logo">IP</div><div><b>Test Viteză Internet</b><small>Info PC Electric S.R.L.</small></div></div>
+  <div class="brand"><div class="logo">D</div><div><b>Test Viteză Internet</b><small>Dsecure · dsecure.ro</small></div></div>
   <div class="sp"></div>
   <input id="client" placeholder="Client (opțional)">
   <input id="tech" placeholder="Tehnician (opțional)">
@@ -396,7 +396,7 @@ function printReport(r){
   const li = r.local || {}, p = li.primary || {}, w = li.wifi, pr = r.provider || {};
   const row = (k, v) => v === '' || v == null ? '' : `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`;
   $('report').innerHTML = `
-  <div class="rh"><div><b>INFO PC ELECTRIC S.R.L.</b><br>Rediu, jud. Neamț · www.infopc.ro · magazin.infopc.ro</div><div style="text-align:right">Raport nr. ${esc(String(r.id).slice(-6))}<br>${esc(r.time)}</div></div>
+  <div class="rh"><div><b>DSECURE</b><br>DigitalSecureIt · supraveghere video, rețele și soluții IT · dsecure.ro</div><div style="text-align:right">Raport nr. ${esc(String(r.id).slice(-6))}<br>${esc(r.time)}</div></div>
   <h1>Raport test viteză internet</h1>
   <div>${r.client ? 'Client: <b>' + esc(r.client) + '</b> · ' : ''}${r.tech ? 'Tehnician: ' + esc(r.tech) : ''}</div>
   <div class="res">
@@ -433,7 +433,7 @@ function printReport(r){
   <h3>Diagnostic</h3><ul>${diagnose(r).map(([c,t]) => `<li>${esc(t)}</li>`).join('')}</ul>
   <div>Potrivit pentru: ${uses(r).filter(u => u[1]).map(u => esc(u[0])).join(', ') || '–'}</div>
   <div class="sign"><div>Tehnician${r.tech ? ': ' + esc(r.tech) : ''}</div><div>Client${r.client ? ': ' + esc(r.client) : ''}</div></div>
-  <div class="foot">Rezultatele reflectă momentul testului și pot varia în funcție de încărcarea rețelei. Generat cu Test Viteză Internet — Info PC Electric.</div>`;
+  <div class="foot">Rezultatele reflectă momentul testului și pot varia în funcție de încărcarea rețelei. Generat cu Test Viteză Internet — Dsecure (dsecure.ro).</div>`;
   const prev = document.title;
   document.title = 'Raport viteza internet ' + (r.client ? r.client + ' ' : '') + r.time.slice(0,10);
   window.print();

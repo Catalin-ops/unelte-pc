@@ -144,7 +144,7 @@ func newReq(ctx context.Context, method, url string, body io.Reader) (*http.Requ
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "InfoPC-TestViteza/"+appVersion)
+	req.Header.Set("User-Agent", "Dsecure-TestViteza/"+appVersion)
 	req.Header.Set("Referer", cfBase+"/")
 	return req, nil
 }

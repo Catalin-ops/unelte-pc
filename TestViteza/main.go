@@ -1,4 +1,4 @@
-// Test Viteză Internet — Info PC Electric S.R.L.
+// Test Viteză Internet — Dsecure (DigitalSecureIt), dsecure.ro
 // Aplicație Windows: server local pe 127.0.0.1 + interfață într-o fereastră Edge (mod aplicație).
 package main
 

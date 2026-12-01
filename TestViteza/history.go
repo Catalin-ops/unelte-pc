@@ -25,7 +25,7 @@ func historyPath() string {
 	if err != nil {
 		base = os.TempDir()
 	}
-	dir := filepath.Join(base, "InfoPC", "TestViteza")
+	dir := filepath.Join(base, "Dsecure", "TestViteza")
 	os.MkdirAll(dir, 0o755)
 	return filepath.Join(dir, "istoric.json")
 }

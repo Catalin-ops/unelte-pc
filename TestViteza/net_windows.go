@@ -80,7 +80,7 @@ func icmpPing(ip net.IP, timeout time.Duration) (float64, bool) {
 	}
 	defer procIcmpCloseHandle.Call(h)
 
-	data := []byte("InfoPC-TestViteza-ping-32-bytes!")
+	data := []byte("Dsecure-TestViteza-ping-32-byte!")
 	reply := make([]byte, 256+len(data))
 	addr := binary.LittleEndian.Uint32(ip4) // IPAddr în ordinea octeților din memorie
 	n, _, _ := procIcmpSendEcho.Call(
