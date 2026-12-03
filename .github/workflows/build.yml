@@ -67,7 +67,7 @@ jobs:
           name: capturi
           path: shots/*
       - name: Publicare pe ramura build si in Release
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/wifi-stabil')
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/wifi-stabil') || startsWith(github.ref, 'refs/heads/test-viteza')
         shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
