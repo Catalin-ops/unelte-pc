@@ -1,1 +1,1 @@
-Versiuni de test pentru descărcare de pe dsecure.ro: Plan Rețea 1.2 și BifatIT (build 53). Ambele aplicații sunt încă în lucru.
+Versiuni de test pentru descărcare de pe dsecure.ro: Plan Rețea 1.2, BifatIT (build 53) și Perimetral CCTV 0.6. Toate sunt încă în lucru.
